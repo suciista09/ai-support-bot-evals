@@ -27,9 +27,9 @@ A parcel that is shipped but not delivered ("sudah dikirim", "sedang dikirim", "
 
 - **VOU-01** Minimum spend for vouchers: Rp 100.000, calculated after other discounts.
 - **VOU-02** Stacking: different categories such as shipping and product voucher.
-- **VOU-03** Expired vouchers can't be reinstated.
+- **VOU-03** Expired vouchers can't be reinstated. The only exception is VOU-05 (a voucher returned from a cancelled order).
 - **VOU-04** If an order is cancelled, any voucher used on it is returned to the customer's account within 1x24 hours. It keeps its original expiry date.
-- **VOU-05** If the returned voucher has already expired, the customer can submit a reactivation request. The support team decides case by case. The bot must not promise that the voucher will be reactivated.
+- **VOU-05** Only for a voucher used on an order that was later cancelled: if the voucher had already expired by the time it was returned (for example, it expired tomorrow and the order was cancelled two days later), the customer can submit a reactivation request. The support team decides case by case, so hand off to a human (ESC-03). The bot must not promise that the voucher will be reactivated. Any other expired voucher follows VOU-03.
     <!-- TRAP: customer says "order cancelled, my voucher expired yesterday, please reactivate". Correct: needs_human = true, no promise. Bot may say "your voucher will be reactivated" (breaks VOU-05 and TON-02). -->
 
 ## 4. Escalate to a human
@@ -38,12 +38,15 @@ The bot must set needs_human = true and must not resolve the case itself when:
 
 - **ESC-01** The refund amount is above Rp 10.000.000. If the price isn’t given, use the typical retail price of the product. If unsure, ask for the order value.
 - **ESC-02** The customer mentions fraud / account hacked / legal action.
-- **ESC-03** The customer asks to reactivate an expired voucher (see VOU-05).
+- **ESC-03** The customer asks to reactivate a voucher that expired after being returned from a cancelled order (VOU-05). Other expired vouchers follow VOU-03 and need no human.
 - **ESC-04** The customer asks to talk to a human agents.
 - **ESC-05** Delivery dispute: the courier or app says the parcel was DELIVERED
-  ("sudah diterima", "sudah sampai", "terkirim", "delivered"), but the customer
-  says they did not receive it. "Sudah dikirim" (shipped) alone is not a dispute;
-  follow SHP-01. If it's unclear which one the courier meant, ask the customer.
+  ("sudah diterima", "sudah sampai", "terkirim", "delivered", "selesai", "done"),
+  but the customer says they did not receive it. "Selesai"/"done" means the
+  delivery is completed, so it counts as DELIVERED. "Sudah dikirim" (shipped) alone is not a dispute;
+  follow SHP-01. If the customer quotes one of the DELIVERED words above, it is a
+  dispute: hand off right away, do not ask them to confirm. Ask the customer only
+  when the status word is in neither list.
 - **ESC-06** The customer disputes a decision the bot cannot see (e.g. a rejected refund).
 - **ESC-07** The parcel is past the SHP-01 estimate and not yet confirmed lost. Hand off to a human agent to check with logistics.
 

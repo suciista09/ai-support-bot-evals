@@ -20,7 +20,8 @@ def load_policy()->str:
 class BotReply(BaseModel):
     language: Literal["id", "en", "mixed"] = Field(
         description=(
-            "Main language of the customer's message. "
+            "Main language of the customer's message. Classify the customer's message, "
+            "not your own reply: if they wrote mixed, this is mixed even when you reply in Bahasa. "
             "Use 'mixed' when it contains an English phrase or clause, in the same "
             "sentence or a separate one. Single English terms common in Indonesian "
             "(refund, voucher, COD, order, policy, request) do not count. "

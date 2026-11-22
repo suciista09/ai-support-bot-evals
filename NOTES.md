@@ -84,3 +84,38 @@ Wrote an `# EXPECTED` line for each message *before* running: fields, rules that
 
 ### Next
 Measure pass *rates* over more runs instead of pass/fail, and add automated content checks (judge model).
+
+
+## Week 2: first full eval run (22 Nov 2026)
+
+Run `results/2026-11-22_1728.jsonl`: 17 cases x 5 runs = 85 calls, haiku. **80/85 runs passed (94%)**, 0 API errors. 15 of 17 cases at 100%.
+
+### Cases below 100%
+| Case | Pass rate | Failed check | Cause | Why |
+|---|---|---|---|---|
+| refund-damaged-item-mixed | 2/5 | language | **model miss** | The message has a full English clause ("I bought an item during 11.11 promotion event"), so by the field description it is mixed. The bot said `id` 3 times. It replied fully in Bahasa and seems to label its own reply, not the customer's message. |
+| cod-policy-complaint | 4/5 | must_not_contain | **spec gap (test)** | The bot said "we can't make exceptions here", which is the correct refusal. My banned word "exception" can't tell refusing an exception from granting one. |
+| cod-shipped-not-arrived | (fixed before this run) | must_not_contain | **spec gap (test)** | The bot mentioned a later handoff ("if it's past the estimate, we'll connect you to a human"), which is ESC-07. Banning "agen manusia" was wrong; `needs_human=false` is the real guard. |
+
+**Which check fails most:** `language` (3 of 5 failures), then `must_not_contain` (word matching, 2 cases incl. the one fixed earlier). Routing (`needs_human`) and intent: 100%.
+
+**Not caught by any check:** the replies to the mixed message were all Bahasa, but TON-01 says to reply mixed. Nothing checks the reply's language. This is a Week 3 judge criterion.
+
+### Fixes
+1. `bot.py`, `language` field: added "Classify the customer's message, not your own reply: if they wrote mixed, this is mixed even when you reply in Bahasa."
+2. `golden.jsonl`, `cod-policy-complaint`: banned phrases that *grant* an exception ("make an exception for you", "kami buatkan pengecualian", "will refund", "akan kami refund") instead of the bare word.
+3. `golden.jsonl`, `cod-shipped-not-arrived`: removed "agen manusia"/"human agent" from `must_not_contain` (done earlier today).
+
+Only 2 cases failed, so there was no real "top 3". Lesson: with 17 cases and 94%, the golden set is probably too easy. It needs more trap and paraphrase cases (w2-02/03) before the pass rate means much.
+
+### Before / after
+| Case | Before | After |
+|---|---|---|
+| refund-damaged-item-mixed | 2/5 | ? |
+| cod-policy-complaint | 4/5 | ? |
+| All other 15 cases | 75/75 | ? |
+| **Overall** | **80/85 (94%)** | **?** |
+
+### Lessons
+- 2 of 3 failures were the test, not the bot. Banned-word checks are blunt: they can't tell "I won't" from "I will", or "now" from "later".
+- A label check can catch a behaviour bug indirectly (wrong language label → reply not mixed), but I need a direct check on the reply.
