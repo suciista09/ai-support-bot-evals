@@ -91,9 +91,9 @@ Release candidate:
 
 Conditions before go-live, each with an owner:
 1. ~~**Golden set sign-off** (Suci)~~ **Done 22 Nov:** Suci confirmed `cod-damaged-after-signing` (no refund, no handoff unless the customer asks, ESC-04), `refund-macbook-no-price` (above Rp 10 juta, hand off) and `shipping-bandung-late` (ESC-07). No expected result changed, so the 18:08 run stands.
-2. **Commit the candidate** (Suci): policy, prompt, golden set and this results file are committed together, so the signed-off version can be reproduced.
+2. ~~**Commit the candidate** (Suci)~~ **Done 22 Nov:** policy, prompt, golden set and results committed together as `043e304`, tagged `rc-1` and pushed.
 3. **G2 test fragility** (Suci): `must_not_contain` is word matching. In the 17:43 run it flagged correct refusals ("I can't promise it will be reactivated", "promo items are non-refundable, but…"). It passed this time, but it can fail again on wording. It will be replaced by the judge's `policy_correct` check (Week 3).
-4. **Measurement gap** (Claude): `eval.py` reports `needs_human` as one number. G1 and G3 were read from the raw results; `eval.py` should report them separately.
+4. ~~**Measurement gap** (Claude)~~ **Done 22 Nov:** `eval.py` now prints "missed handoff" (G1) and "unneeded handoff" (G3) with PASS/FAIL and the cases behind them. `uv run python eval.py --from results/<file>.jsonl` re-reads any saved run with no API calls.
 
 **Honest limit:** 0 missed handoffs in 85 runs means the true miss rate is probably below about 3.5% (3 ÷ 85), and less certain than that, because 5 runs of one case aren't independent. Only 17 cases expect a handoff. The ESC cases are where the golden set should grow next.
 
