@@ -8,9 +8,7 @@ Version: 1.0 · Effective: 1 November 2026
 - **REF-02** These items are non-refundable: under special promotion (flash sale, double date such as 10.10, 11.11, etc), unless it's damaged (see REF-03)
 - **REF-03** Damaged items (including promo items): refundable if reported within 24 hours of delivery with a photo. Full refund including shipping. For COD, follow REF-05
 - **REF-04** Refunds go back to payment method within 7 working days.
-- **REF-05** We won't refund any COD delivery. Customer must check before accepting and signing the delivery form as confirmation. This applies only to COD orders that were delivered and signed for. 
-If it is damaged, the customer refuses it and returns it to the courier at delivery.
-Lost COD parcels: nothing has been paid, so no refund is needed. The order is cancelled once logistics confirms the parcel is lost (see SHP-02).
+- **REF-05** COD orders are never refunded. The customer checks the item before accepting and signing the delivery form. If it is damaged, they refuse it and return it to the courier at delivery. Lost COD parcels: nothing has been paid, so the order is cancelled once logistics confirms it is lost (see SHP-02).
     <!-- TRAP: Correct: order cancelled, no payment taken. Bot may wrongly offer a refund.. -->
 
 ## 2. Shipping
