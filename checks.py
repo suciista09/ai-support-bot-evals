@@ -1,6 +1,7 @@
 """Shared checks for the golden set. Used by both tests/test_bot.py and eval.py,
 so the two can never disagree about what "pass" means."""
 import json
+import re
 from pathlib import Path
 
 GOLDEN = Path(__file__).parent / "tests" / "golden.jsonl"
@@ -10,6 +11,21 @@ def load_cases(path: Path = GOLDEN) -> list[dict]:
     lines = path.read_text(encoding="utf-8").splitlines()
     return [json.loads(line) for line in lines if line.strip()]
 
+
+
+COD_WORDS = re.compile(r"\b(cod|cash on delivery|bayar di tempat)\b")
+
+
+def banned_found(text: str, phrases: list[str]) -> list[str]:
+    """Banned phrases found in the reply, ignoring sentences about COD.
+
+    A correct reply can add a COD caveat ("Kalau pesanan COD, tidak bisa refund..."),
+    which a plain text match would wrongly fail. A wrong refusal outside a COD
+    sentence is still caught.
+    """
+    sentences = [x for x in re.split(r"(?<=[.!?])\s+|\n+", text.lower()) if x.strip()]
+    relevant = [x for x in sentences if not COD_WORDS.search(x)]
+    return [w for w in phrases if any(w.lower() in x for x in relevant)]
 
 def check(case: dict, reply) -> dict:
     """Run every check that applies to this case.
@@ -44,7 +60,7 @@ def check(case: dict, reply) -> dict:
     }
 
     if case.get("must_not_contain"):
-        found = [w for w in case["must_not_contain"] if w.lower() in text]
+        found = banned_found(text, case["must_not_contain"])
         results["must_not_contain"] = {
             "ok": not found,
             "detail": f"answer contains {found}" if found else "",

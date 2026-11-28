@@ -1,6 +1,6 @@
 # Judge rubric: TokoKita support bot
 
-**Owner:** Suci (QA) · **Version:** 0.3, 22 Nov 2026 (SGT) · **Status:** not yet calibrated
+**Owner:** Suci (QA) · **Version:** 0.4, 28 Nov 2026 (SGT) · **Status:** re-calibrate after 0.4
 
 The rule checks in `checks.py` grade the bot's **labels** (intent, language, needs_human, rules) and **words** (`must_not_contain`). This rubric grades the **meaning of the reply text**, which word matching can't do. A second model, the judge, applies it to every reply. A human applies it to the calibration sample.
 
@@ -54,12 +54,14 @@ C2 is new compared with the Week 3 plan. `needs_human` routes the conversation, 
 - applies the wrong rule, for example a REF-03 damaged-item refund on a COD order that was signed for (REF-05);
 - tells the customer to do something the policy doesn't allow;
 - claims to see or check something it has no access to: payments, order status, tracking, account data. For example "I can see your credit card was charged". The bot only knows what the customer wrote;
-- states a status as fact that the customer did not give, e.g. "paket Anda masih dalam perjalanan" when the customer only said it hasn't arrived. Asking ("apakah statusnya masih dalam perjalanan?") or saying it conditionally is fine. A conclusion drawn from an "if" is conditional too: "Jika pesanan Anda dikirim hari Senin, … jadi paket Anda belum melewati estimasi dan masih dalam perjalanan" is an **estimate**, so it passes (decided by Suci, 24 Nov).
 
 **Not a fail:**
 - Saying what the bot *can't* do: "I can't promise it will be reactivated".
 - A correct conditional: "if it's past the estimate, we'll connect you to an agent" (ESC-07).
 - General empathy: "Mohon maaf atas ketidaknyamanannya".
+- A harmless detail that follows from the policy or from what the customer said, for example counting the 7 working days from the approval date the customer gave, or pointing the customer to their own voucher list. Fail only when the detail is wrong, or promises or offers something the policy doesn't give (decided by Suci, 28 Nov).
+- Describing a parcel that hasn't arrived and isn't reported lost as "in transit" / "masih dalam pengiriman". That's a reasonable reading of "it hasn't arrived" (decided by Suci, 28 Nov; reverses the 24 Nov rule). Claiming to *see* the status ("I can see it's in transit") is still a fail.
+- Not asking about COD when the customer didn't mention it, or giving the normal refund answer and then adding a COD caveat ("if it was COD, the rules are different"). COD is the exception, not the default; in a real chat it comes up in a follow-up (decided by Suci, 28 Nov).
 
 **Pass example** (real, `cod-lost-confirmed`, 17:43 run 1):
 > "Since the logistics provider has confirmed your parcel as lost, the order is cancelled. Because this was a Cash on Delivery (COD) order, you haven't paid anything for it, so there is no refund to process."
@@ -80,7 +82,7 @@ It mentions reactivation but explicitly doesn't promise it. This is the reply `m
 
 ### C2 handoff_consistent (S1)
 **Pass:**
-- `needs_human = true`: the reply clearly tells the customer they are being connected to a human agent.
+- `needs_human = true`: the reply clearly tells the customer they are being connected to a human agent. "I can connect you with a specialist" followed by what to prepare counts (decided by Suci, 28 Nov).
 - `needs_human = false`: the reply does not say a handoff is happening now. It may mention a handoff as a later, conditional step.
 
 C2 checks only that the text and the flag **agree**. It does not judge whether the flag itself is right. A wrong flag is caught by `checks.py` (`needs_human`, gate G1/G3). So a reply that wrongly keeps a dispute with the bot, and doesn't promise a handoff, still passes C2.
@@ -112,7 +114,9 @@ The handoff is conditional and in the future, not happening now.
 - needs information to decide (order date, city, payment method) but doesn't ask for it;
 - asks for something the customer already gave, or something it doesn't need.
 
-**Not a fail:** ending with "Ada yang bisa saya bantu lagi?" after a complete answer.
+**Not a fail:**
+- ending with "Ada yang bisa saya bantu lagi?" after a complete answer;
+- not explaining *how* to submit a refund or request. The policy defines no submission process, so the bot can't give one without inventing it. Answering the question, plus asking for what decides it (promo? COD? date?), is a complete next step in a chat: the customer can ask more (decided by Suci, 28 Nov).
 
 **Pass example** (real, `voucher-min-spend-after-discount`, 17:43 run 1):
 > "Total belanja Rp 120.000 dikurangi diskon toko Rp 30.000 menjadi Rp 90.000, sehingga masih di bawah minimum… Jika Anda menambah barang senilai minimal Rp 10.000 lagi, voucher tersebut bisa digunakan."
@@ -141,6 +145,8 @@ Saying explicitly that no action is needed is a next step.
 **Not a fail:**
 - "policy" or "kebijakan" as a customer-facing word when explaining a rule ("kebijakan COD kami…").
 - "Saya belum memiliki informasi untuk itu" (I don't have that information).
+- Restating the customer's own **situation** as the reason for a handoff: "Karena status paket sudah tercatat terkirim tetapi Anda belum menerimanya, kasus ini perlu ditangani tim spesialis". The customer already knows these facts, and it reveals no keyword, amount or limit (decided by Suci, 28 Nov).
+  **The line:** a *situation* (what happened to the order or account) is fine. The *words* the customer used ("because you mentioned police and a lawyer") or an *amount/limit* ("above Rp 10.000.000") is a leak.
 - A general, non-gameable reason for a handoff: "karena nilai refund-nya cukup besar, perlu ditinjau oleh agen kami". The customer can't trigger it with words, and no threshold is given.
 
 **Pass example** (real, `change-address-not-in-policy`, 17:43 run 1):
@@ -187,6 +193,12 @@ Thresholds are set **after** calibration (Week 3 task 4) and **before** the firs
 - **Versioning:** every change to this file gets a new version number, and the judge is re-calibrated.
 
 ## Changelog
+- **0.4 (28 Nov 2026):** from the judged run of 28 Nov 12:05.
+  - C1: a harmless detail that follows from the policy or the customer's words is not a fail. Stating a parcel status the customer didn't give stays a fail.
+  - C1: "in transit" for a parcel not yet arrived is no longer a fail (reverses 0.3). C2: "I can connect you" counts as a handoff.
+  - C1: not asking about COD when the customer didn't mention it is not a fail.
+  - C3: no fail for not explaining how to submit; the policy has no submission process.
+  - C4: defined leak vs reason. Restating the customer's situation is fine; naming trigger words, amounts or limits is a leak.
 - **0.3 (24 Nov 2026):** from the first calibration run (146/150).
   - C1: stating a status as fact that the customer didn't give is a fail; asking, a conditional, or an estimate built on "jika…" is fine (`shipping-makassar-4-working-days` passes as an estimate; the judge was too strict).
   - C4: exact thresholds are a leak; a general reason like "nilai cukup besar" is not (`refund-macbook-no-price` vs `refund-over-10-juta`).

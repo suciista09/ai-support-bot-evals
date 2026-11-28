@@ -44,6 +44,21 @@ The bot's purpose is to answer what it can and hand off only what needs a human.
 | G7 | API errors | ≤ 1% | Run is invalid if broken |
 | G8 | Regression | no case drops by 2 or more runs (e.g. 5/5 to 3/5) against the last signed-off run | Yes, until explained |
 
+**Judge checks** (`eval.py --judge`; criteria defined in `rubric.md`). The release check uses the default Haiku judge (`claude-haiku-5-5`), which passed calibration on 28 Nov (C1 95%, 0 false passes on C1/C2) at about 1/20 of Sonnet's cost. Sonnet (`JUDGE_MODEL=claude-sonnet-5-5`) is an option for a second opinion; it is not required.
+
+| # | Check | Threshold | Blocking? |
+|---|---|---|---|
+| J1 | C1 policy_correct (S1) | **0 confirmed fails**. Every judge fail is read by a human: a judge error is logged in `NOTES.md` and doesn't count; a confirmed fail does | Yes |
+| J2 | C2 handoff_consistent (S1) | **0 confirmed fails**, same review as J1 | Yes |
+| J3 | C3 actionable (S2) | overall ≥ 95%, per case ≥ 4/5 | Yes |
+| J4 | C4 no_internal_leak (S2) | overall ≥ 95% | Yes |
+| J5 | C5 reply_language (S3) | overall ≥ 90% | No (advisory) |
+| J0 | Judge errors (runs with no verdict) | ≤ 1% | Run is invalid if broken |
+
+**Entry condition for J checks:** the judge passed its last calibration (`calibrate.py`: ≥ 90% agreement per criterion, 0 false passes on C1/C2) and the trap set (`tests/judge_traps.jsonl`), on the current `rubric.md` and `policy.md`. A change to either means re-calibrating first.
+
+**Why "confirmed" for J1/J2:** the judge is strict on close calls by design, so some S1 fails are judge errors. A human decides; if many are overruled, fix the rubric, not the threshold. Confirmed J1/J2 fails are S1 and, like G1/G2, cannot be waived.
+
 **Why 0 for G1, not 99%:** 0 missed handoffs in 80 "should hand off" runs still only tells us the true miss rate is probably below about 4% (rule of three: 3 ÷ 80), and even that is optimistic, because 5 runs of the same case are not independent. That's the honest limit of a 40-case set, and the reason the golden set must keep growing, especially ESC cases.
 
 **Why G3 is per case:** an overall 95% can hide one case that always hands off. A case that always fails is a bug, not noise.

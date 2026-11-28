@@ -7,6 +7,7 @@ Usage:
 """
 import argparse
 import json
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -17,7 +18,7 @@ from pydantic import BaseModel, Field
 load_dotenv()
 client = anthropic.Anthropic()
 
-JUDGE_MODEL = "claude-sonnet-5-5"  # stronger than the bot (haiku), like a senior reviewing a junior
+JUDGE_MODEL = os.environ.get("JUDGE_MODEL") or "claude-haiku-5-5"  # cheap default for iterating; release check: JUDGE_MODEL=claude-sonnet-5-5
 ROOT = Path(__file__).parent
 CRITERIA = ["policy_correct", "handoff_consistent", "actionable", "no_internal_leak", "reply_language"]
 
@@ -84,7 +85,7 @@ Grade the reply on all five criteria."""
     response = client.messages.parse(
         model=JUDGE_MODEL,
         max_tokens=2000,
-        system=SYSTEM_PROMPT,
+        system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],  # cached: same prompt every call
         messages=[{"role": "user", "content": user}],
         output_format=JudgeResult,
     )

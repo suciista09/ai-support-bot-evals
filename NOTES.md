@@ -119,3 +119,38 @@ Only 2 cases failed, so there was no real "top 3". Lesson: with 17 cases and 94%
 ### Lessons
 - 2 of 3 failures were the test, not the bot. Banned-word checks are blunt: they can't tell "I won't" from "I will", or "now" from "later".
 - A label check can catch a behaviour bug indirectly (wrong language label → reply not mixed), but I need a direct check on the reply.
+
+## Week 3: the judge in the release gate (27-28 Nov 2026)
+
+Rule checks said **GO**; the judge said **NO-GO**. The judge found problems no word or label check can see: the bot leaking why it hands off, inventing facts, and inventing policy routes.
+
+### Runs
+| Run (SGT) | Setup | Result |
+|---|---|---|
+| 27 Nov 15:27 | 40 cases × 5, Sonnet judge, policy v1.0 | Rule checks 199/200 (GO). Judge NO-GO: J1 10 fails, J4 92% (16 leaks) |
+| 28 Nov 11:05 | 43 cases × 5, policy v1.1 (TON-06/07, wrong item = damaged) | NO-GO: G1 2 missed handoffs (TON-07 "ask instead of assume" made the bot ask for facts already given), J1 15 |
+| 28 Nov 12:05 | `--runs 2`, policy v1.2 | G1 0, J4 0 leaks, J1 6/86 |
+| 28 Nov 12:47 | 43 × 5, Sonnet judge | J1 8/215. Two spec problems (COD lost-parcel contradiction, judge over-sensitive to COD) |
+| 28 Nov 13:17 | 43 × 5, Sonnet judge, rubric 0.4 | J1 4, J2 1, G2 1. After review: 1 real fail (bot claims "I can see your item…"), the rest overruled or test errors |
+
+### What I changed, and why
+| Change | Type | Why |
+|---|---|---|
+| TON-06: don't explain what triggers a handoff | spec gap | Bot told customers the exact Rp 10 juta limit and "because you mentioned police". Customers could game it |
+| TON-07: only state facts the customer gave; a plain reading of their words counts | spec gap | Bot invented status, dates, voucher origin. First version was too strict and caused 2 missed handoffs |
+| TON-08: when the answer is no, stop | spec gap | Bot offered "check further" and photo reviews the policy doesn't have |
+| REF-03: wrong item / not as described = damaged | spec gap (my decision) | Bot was inventing a "not as described" route |
+| REF-05 / SHP-03: COD lost or in transit = cancelled, nothing to refund; COD delivered-but-not-received may state the rule, then hand off | spec gap | SHP-03 ("refund the amount paid") contradicted REF-05 |
+| Rubric 0.4 (C1): harmless details OK; not asking about COD OK; "in transit" for a parcel not yet arrived OK. C2: "I can connect you" counts | judge too strict | I overruled these fails; fixed the rubric once instead of overruling every run |
+| Row 21 C1 relabelled pass (was fail on 24 Nov) | my label changed | I changed my mind on "in transit"; label, rubric and policy changed together |
+| `bot.py`: "you can't see orders, payments, photos; never say I can see…" | model miss | Same habit in 2 cases (payment-deducted-pending, request-refund-rejected-evidence-sent) |
+| `checks.py`: banned phrases ignored inside a COD sentence (+ `tests/test_checks.py`) | test error | A correct COD caveat ("Pesanan COD tidak bisa direfund") failed G2 |
+| Judge default = Haiku, Sonnet only for the release check | cost | Haiku passed calibration (C1 95%, 0 false passes on C1/C2), about 20× cheaper |
+
+### Lessons
+- **The judge earns its cost:** 26 problems in the first judged run that rule checks passed.
+- **Fixing the policy for every single fail is overfitting.** My COD fix for one case broke another. Rare 1-in-5 misses with no pattern need a human decision, not a new rule.
+- **When I overrule the judge, fix the rubric, not each verdict.** Otherwise the same fails come back every run.
+- **Loosening has a guard:** after every rubric change, re-calibrate. Any C1 false pass means I went too far.
+- **Word checks are blunt** (again): keep them only as a cheap CI safety net; the judge reads meaning.
+- **Limit:** all evals are single-turn. In a real chat, the bot and customer would clarify COD in a follow-up. Multi-turn cases are backlog for Week 5.

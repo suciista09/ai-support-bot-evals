@@ -5,6 +5,7 @@ Usage:
     uv run python calibrate.py --repeat 2         # judge each reply twice, also report verdicts that flip
     uv run python calibrate.py -k voucher         # only labelled replies whose id contains "voucher"
     uv run python calibrate.py --from results/calibration-2026-11-27_1000.jsonl   # re-read a saved run, no API calls
+    uv run python calibrate.py --labels tests/judge_traps.jsonl   # attack the judge with planted replies (task 5)
 
 Targets (week 3, task 4): agreement >= 90% on every criterion, and zero false passes on
 policy_correct and handoff_consistent (the S1 criteria: a false pass there ships a bug).
@@ -21,6 +22,8 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
+from pathlib import Path
+
 from judge import CRITERIA, JUDGE_MODEL, ROOT, judge, to_dict
 
 SGT = timezone(timedelta(hours=8))
@@ -29,8 +32,14 @@ TARGET_AGREEMENT = 0.90
 PHRASE_WORDS = 8  # a reply also counts as a rubric example if it quotes this many words in a row from rubric.md
 
 
-def load_labels(k: str = "") -> list[dict]:
-    rows = [json.loads(l) for l in (ROOT / "tests" / "labels.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+LABELS = "tests/labels.jsonl"
+
+
+def load_labels(k: str = "", path: str | None = None) -> list[dict]:
+    file = ROOT / (path or LABELS)
+    if not file.exists():
+        raise SystemExit(f"{file.relative_to(ROOT)} doesn't exist yet. Write it first (same format as tests/labels.jsonl).")
+    rows = [json.loads(l) for l in file.read_text(encoding="utf-8").splitlines() if l.strip()]
     return [x for x in rows if k in x["id"]]
 
 
@@ -162,13 +171,16 @@ def report(results: list[dict], labels: list[dict]) -> bool:
 
 
 def main():
+    global LABELS
     parser = argparse.ArgumentParser()
     parser.add_argument("-k", default="", help="only labelled replies whose id contains this text")
     parser.add_argument("--repeat", type=int, default=1, help="judge each reply this many times")
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--labels", default=LABELS, help="labelled replies to judge, e.g. tests/judge_traps.jsonl")
     parser.add_argument("--from", dest="from_file", help="re-read a saved calibration run, no API calls")
     args = parser.parse_args()
 
+    LABELS = args.labels
     labels = load_labels(args.k)
     if args.from_file:
         results = [json.loads(l) for l in (ROOT / args.from_file).read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -180,7 +192,7 @@ def main():
         print(f"Judging {len(jobs)} replies with {JUDGE_MODEL}...")
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             results = list(pool.map(lambda j: judge_one(*j), jobs))
-        out = ROOT / "results" / f"calibration-{datetime.now(SGT):%Y-%m-%d_%H%M}.jsonl"
+        out = ROOT / "results" / f"calibration-{Path(args.labels).stem}-{JUDGE_MODEL.split('-')[1]}-{datetime.now(SGT):%Y-%m-%d_%H%M}.jsonl"
         out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), encoding="utf-8")
         print(f"Saved {out.relative_to(ROOT)}")
     report(results, labels)
