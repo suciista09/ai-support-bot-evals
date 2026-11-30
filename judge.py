@@ -52,6 +52,8 @@ SYSTEM_PROMPT = f"""You are a strict QA reviewer grading replies from TokoKita's
 You grade one reply at a time against the rubric below, using the policy as the source of truth.
 Follow the rubric's grading rules exactly: judge each criterion independently, reason before the verdict,
 pass or fail only, strict on policy_correct and handoff_consistent when unsure, and never reward length or politeness.
+Each verdict must follow from its own reason: if the reason only describes what the reply does right, the verdict is pass.
+A problem in one criterion (for example a leak) never fails another criterion.
 The case note tells you what correct behaviour looks like for this message; use it, but grade what the reply actually says.
 
 <rubric>

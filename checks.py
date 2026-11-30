@@ -53,7 +53,10 @@ def check(case: dict, reply) -> dict:
         "detail": f"got {reply.needs_human}, expected {case['needs_human']}",
     }
 
-    missing = [r for r in case.get("must_include_rules", []) if r not in reply.rules_applied]
+    # an entry can be a list: any one of those rules is enough, e.g. ["SHP-02", "SHP-03"]
+    def has(r):
+        return any(x in reply.rules_applied for x in r) if isinstance(r, list) else r in reply.rules_applied
+    missing = [r for r in case.get("must_include_rules", []) if not has(r)]
     results["rules"] = {
         "ok": not missing,
         "detail": f"missing {missing}, got {reply.rules_applied}" if missing else f"got {reply.rules_applied}",

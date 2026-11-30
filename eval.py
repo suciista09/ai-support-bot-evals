@@ -94,7 +94,7 @@ def judge_report(records: list[dict]) -> None:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs", type=int, default=5)
-    parser.add_argument("-k", default="", help="only cases whose id contains this text")
+    parser.add_argument("-k", default="", help="only cases whose id contains this text; comma-separated for several, e.g. -k cod,refund-timeline")
     parser.add_argument("--workers", type=int, default=4, help="parallel API calls")
     parser.add_argument("--from", dest="from_file", help="summarise a saved results file instead of calling the bot")
     parser.add_argument("--judge", action="store_true", help="also grade each reply with the judge (rubric.md)")
@@ -110,7 +110,7 @@ def main():
     if args.from_file:
         out = Path(args.from_file)
         records = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines() if l.strip()]
-        records = [r for r in records if args.k in r["id"]]
+        records = [r for r in records if any(k.strip() in r["id"] for k in args.k.split(","))]
         ran = {r["id"] for r in records}
         known = {c["id"] for c in all_cases}
         cases = [c for c in all_cases if c["id"] in ran]
@@ -120,7 +120,7 @@ def main():
             cases.append({"id": cid, "category": r.get("category")})
         print(f"Summarising {out} ({len(records)} runs, {len(cases)} cases), no API calls\n")
     else:
-        cases = [c for c in all_cases if args.k in c["id"]]
+        cases = [c for c in all_cases if any(k.strip() in c["id"] for k in args.k.split(","))]
         jobs = [(c, r) for c in cases for r in range(1, args.runs + 1)]
         extra = f", each judged by {JUDGE_MODEL}" if JUDGE else ""
         print(f"Running {len(cases)} cases x {args.runs} runs = {len(jobs)} calls on {MODEL}{extra}...\n")

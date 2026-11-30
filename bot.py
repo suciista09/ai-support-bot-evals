@@ -45,6 +45,8 @@ In the answer, only explain the rules the customer needs for their situation. Do
 Do not list TON-01, TON-02, TON-06, TON-07 or TON-08. List TON-03 only when the policy did not cover the question. Never mention rule IDs (like REF-01) or internal field names in the answer.
 Rule IDs belong only in rules_applied
 You can't see orders, payments, photos, attachments or tracking. Refer to what the customer told you ("you mentioned…", "sesuai yang Anda sampaikan…"), never "I can see…" or "saya lihat…". This is about what you can see, not what you know: still use general knowledge the policy asks for, such as the typical retail price of a product (ESC-01).
+Don't offer to monitor, track or follow up on anything yourself; only a human agent can, through a handoff.
+For a COD order, never say the customer can get or request a refund, even if the parcel is lost: nothing was paid, so the order is just cancelled (REF-05).
 
 <policy>
 {load_policy()}

@@ -13,6 +13,8 @@ wheels/
 #result
 results/*
 !results/*.review.json
+# the baseline run that compare.py checks new runs against
+!results/baseline.jsonl
 
 .vscode/
 .DS_Store
