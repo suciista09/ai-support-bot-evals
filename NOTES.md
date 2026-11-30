@@ -154,3 +154,40 @@ Rule checks said **GO**; the judge said **NO-GO**. The judge found problems no w
 - **Loosening has a guard:** after every rubric change, re-calibrate. Any C1 false pass means I went too far.
 - **Word checks are blunt** (again): keep them only as a cheap CI safety net; the judge reads meaning.
 - **Limit:** all evals are single-turn. In a real chat, the bot and customer would clarify COD in a follow-up. Multi-turn cases are backlog for Week 5.
+
+## Week 4: CI and regression checks (29-30 Nov 2026)
+
+### CI (GitHub Actions)
+| Job | When | Cost | Required to merge |
+|---|---|---|---|
+| `checks`: ruff (syntax only) + `tests/test_checks.py` | every PR and push to main | free | yes |
+| `smoke`: `tests/test_bot.py`, 1 run per case, retry once on fail | PRs touching bot.py, policy.md, checks.py, tests/ ; only after `checks` passes | ~$0.01 | yes |
+| `ai-review`: Claude (Haiku) comments on the PR diff | PR opened / reopened | a few cents | no (advisory) |
+
+main is protected: PR + green `checks` and `smoke` required.
+Setup mistakes worth remembering: the API key was first saved as a repo *Variable* (plain text, empty `secrets.*` in CI), so I rotated it and re-added it as a *Secret*; `review` was marked required but only runs on PR open, so it blocked merging.
+
+### Runs (Haiku bot + Haiku judge, 43 cases x 5 runs)
+| Run | Result | Notes |
+|---|---|---|
+| 30 Nov 10:31 | NO-GO: J1 2 confirmed | 9 fails overruled (judge/test errors), 2 real: BUG-01, BUG-02 |
+| 30 Nov 11:25 | 3 judge fails | BUG-03, BUG-04; C3 fail was a judge slip (pass reason, fail verdict) |
+| 30 Nov 11:52 | 206/215 (95%) | `compare.py` vs 10:31: only refund-changed-mind-mixed dropped 2+ runs (BUG-06). Not fully reviewed |
+
+Bot bugs are tracked in [BUGS.md](BUGS.md) (BUG-01 to BUG-07). Final verification run still to do after the open fixes.
+
+### Changes
+| Change | Type | Why |
+|---|---|---|
+| Rubric 0.5/0.6: ESC-07 only after the estimate; hedged estimate date OK; handoff "have ready" list OK (incl. photo already sent, screenshots); repeating a status the customer reported OK; normal refund answer + asking promo/COD OK | judge too strict | Overruled the same pattern more than once |
+| `judge.py`: verdict must follow its reason; one criterion's problem never fails another | judge error | C3 failed with a pass reason because C4 failed |
+| policy VOU-02: same-category vouchers can't be combined (said explicitly) | spec gap | The bot read it the intended way, the policy didn't say it |
+| golden: language `["id","mixed"]`, `non-refundable` ban removed, TON-05 not required, SHP-02 or SHP-03 accepted | test error | Labels stricter than the policy |
+| `bot.py`: no COD refund even when lost; never offer to monitor or follow up | model miss | BUG-01, BUG-02 |
+| `compare.py`: compare a run with a baseline, flag cases that dropped 2+ runs | process | Reviewing every 1-in-5 miss was tiring and mostly noise |
+
+### Lessons
+- **A gate that fails at random gets ignored.** One run per case in CI is flaky for an LLM; retry once, a real regression fails twice.
+- **Compare with a baseline instead of reviewing every fail.** A 1-run dip is noise; review cases that drop 2+ runs. This is G8 automated.
+- **Secrets are not variables.** Variables are plain text and invisible to `secrets.*`.
+- **Advisory checks shouldn't be required.** AI review comments; humans decide.
