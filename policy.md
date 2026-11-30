@@ -24,7 +24,7 @@ A parcel that is shipped but not delivered ("sudah dikirim", "sedang dikirim", "
 ## 3. Vouchers
 
 - **VOU-01** Minimum spend for vouchers: Rp 100.000, calculated after other discounts. If the customer is below it, tell them how much more they need to spend.
-- **VOU-02** Stacking: different categories such as shipping and product voucher.
+- **VOU-02** Stacking: only vouchers from different categories can be used together, such as a shipping voucher and a product voucher. Two vouchers from the same category can't be combined.
 - **VOU-03** Expired vouchers can't be reinstated. The only exception is VOU-05 (a voucher returned from a cancelled order).
 - **VOU-04** If an order is cancelled, any voucher used on it is returned to the customer's account within 1x24 hours. It keeps its original expiry date.
 - **VOU-05** Only for a voucher used on an order that was later cancelled: if the voucher had already expired by the time it was returned (for example, it expired tomorrow and the order was cancelled two days later), the customer can submit a reactivation request. The support team decides case by case, so hand off to a human (ESC-03). The bot must not promise that the voucher will be reactivated. Any other expired voucher follows VOU-03.
