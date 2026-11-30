@@ -4,24 +4,34 @@ A bilingual (Bahasa / English / mixed) customer support bot for a fictional Indo
 
 The point of the project is the evals, not the bot: **how do you know an LLM support bot is safe to launch, and how do you know your automated grader is right?**
 
+## Layout
+
+```
+app/      what ships: the bot (bot.py), and next the API
+evals/    how we test it: checks, judge, eval runner, report, calibrate, compare, sync_labels
+tests/    golden cases, judge labels and traps, pytest files
+results/  run outputs (only baseline.jsonl and *.review.json are committed)
+```
+Run the eval tools from the repo root as modules, e.g. `uv run python -m evals.eval`.
+
 ## What it can do today
 
 | Layer | File | What it does |
 |---|---|---|
 | Policy | `policy.md` | 28 rules (refunds, shipping, vouchers, escalation, tone). The bot's only source of truth. `<!-- TRAP -->` comments mark known traps; they are stripped before the bot sees the policy. |
-| Bot | `bot.py` | Claude Haiku (`claude-haiku-5-5`) returns structured output: `language`, `intent`, `needs_human`, `rules_applied`, `answer`. |
+| Bot | `app/bot.py` | Claude Haiku (`claude-haiku-5-5`) returns structured output: `language`, `intent`, `needs_human`, `rules_applied`, `answer`. |
 | Golden set | `tests/golden.jsonl` | 43 cases (19 traps, 11 boundary, 7 happy path, 4 out of scope, 2 edge), 17 of them expect a human handoff. Paraphrase families test the same meaning in Bahasa, English and mixed. |
-| Rule checks | `checks.py` | Per case: intent, language, needs_human, required rules, `must_not_contain`, `must_contain_any`. Each check scored separately. |
+| Rule checks | `evals/checks.py` | Per case: intent, language, needs_human, required rules, `must_not_contain`, `must_contain_any`. Each check scored separately. |
 | Unit tests | `tests/test_bot.py` | pytest, one test per golden case (single run). |
-| Eval runner | `eval.py` | Runs every case N times in parallel, prints pass rates per case, category and check, splits handoff errors into **missed** (dangerous) and **unneeded**, and saves results to `results/`. `--from` re-reads a saved run with no API calls. `--judge` also grades every reply with the judge and checks it against the rubric gate. |
-| Report | `report.py` | Turns a results file into an HTML report: GO/NO-GO decision, release-gate table, per-case heatmap, and every failing reply with its reason. `eval.py` writes one after every run. |
+| Eval runner | `evals/eval.py` | Runs every case N times in parallel, prints pass rates per case, category and check, splits handoff errors into **missed** (dangerous) and **unneeded**, and saves results to `results/`. `--from` re-reads a saved run with no API calls. `--judge` also grades every reply with the judge and checks it against the rubric gate. |
+| Report | `evals/report.py` | Turns a results file into an HTML report: GO/NO-GO decision, release-gate table, per-case heatmap, and every failing reply with its reason. `eval.py` writes one after every run. |
 | Release gate | `RELEASE_GATE.md` | Severities (S1 to S3), thresholds G1 to G8, GO / GO with conditions / NO-GO rules, waivers, what to do after launch, and the current decision. |
 | Judge rubric | `rubric.md` | 5 pass/fail criteria with definitions and real pass/fail examples: C1 policy_correct (S1), C2 handoff_consistent (S1), C3 actionable (S2), C4 no_internal_leak (S2), C5 reply_language (S3, advisory). |
-| LLM judge | `judge.py` | Claude Haiku (`claude-haiku-5-5`) by default, or Claude Sonnet (`claude-sonnet-5-5`) as an optional second opinion with `JUDGE_MODEL=claude-sonnet-5-5`, grades a reply against the rubric and the full policy (with TRAP comments), giving a reason before each verdict. |
+| LLM judge | `evals/judge.py` | Claude Haiku (`claude-haiku-5-5`) by default, or Claude Sonnet (`claude-sonnet-5-5`) as an optional second opinion with `JUDGE_MODEL=claude-sonnet-5-5`, grades a reply against the rubric and the full policy (with TRAP comments), giving a reason before each verdict. |
 | Human labels | `tests/labels.jsonl`, `tests/labels-sheet.csv` | 30 bot replies labelled by hand on all 5 criteria, with comments on every hard call. |
-| Label sync | `sync_labels.py` | Keeps the CSV (edited by hand) and `labels.jsonl` (read by the judge) in sync. Only labels and comments move from the CSV; message, note and reply always come from the jsonl. |
+| Label sync | `evals/sync_labels.py` | Keeps the CSV (edited by hand) and `labels.jsonl` (read by the judge) in sync. Only labels and comments move from the CSV; message, note and reply always come from the jsonl. |
 | Judge traps | `tests/judge_traps.jsonl` | 7 replies with one planted bug each (forbidden promise, wrong number, rule ID leak, policy-gap leak, no next step, wrong language, handoff text vs flag) and 2 long correct controls. Tests whether the judge can be fooled. |
-| Calibration | `calibrate.py` | Runs the judge on the 30 labelled replies and reports agreement per criterion, false passes and false fails (with full context), self-consistency across repeats, and agreement on held-out rows the rubric was not tuned on. `--labels` runs it on another file, such as the trap set. |
+| Calibration | `evals/calibrate.py` | Runs the judge on the 30 labelled replies and reports agreement per criterion, false passes and false fails (with full context), self-consistency across repeats, and agreement on held-out rows the rubric was not tuned on. `--labels` runs it on another file, such as the trap set. |
 | Eval log | `NOTES.md` | What failed, whether it was the bot, the spec or the test, what changed, and before/after results. |
 
 ## Run it
@@ -31,21 +41,22 @@ uv sync
 echo "ANTHROPIC_API_KEY=your-key" > .env
 
 uv run pytest -v                                  # one run per golden case
-uv run python eval.py                             # all cases, 5 runs each
-uv run python eval.py --runs 3 -k cod             # fewer runs, only ids containing "cod"
-uv run python eval.py --from results/2026-11-22_1808.jsonl   # re-read a saved run, no API calls
-uv run python eval.py --judge                     # also grade every reply with the judge (5 rubric columns)
-uv run python report.py results/2026-11-22_1808.jsonl --open   # readable HTML report of any saved run
+uv run python -m evals.eval                             # all cases, 5 runs each
+uv run python -m evals.eval --runs 3 -k cod             # fewer runs, only ids containing "cod"
+uv run python -m evals.eval --from results/2026-11-22_1808.jsonl   # re-read a saved run, no API calls
+uv run python -m evals.eval --judge                     # also grade every reply with the judge (5 rubric columns)
+uv run python -m evals.report results/2026-11-22_1808.jsonl --open   # readable HTML report of any saved run
+uv run python -m evals.compare results/<new>.jsonl   # vs results/baseline.jsonl: only cases that dropped 2+ runs
 
-uv run python judge.py -k legal                   # judge labelled replies by hand, see reasons
-uv run python calibrate.py --repeat 2             # judge vs human labels, twice each
-JUDGE_MODEL=claude-sonnet-5-5 uv run python eval.py --judge   # optional: same run with the Sonnet judge (about 20x the cost)
-uv run python calibrate.py --from results/calibration-2026-11-24_1510.jsonl   # re-score, no API calls
-uv run python calibrate.py --labels tests/judge_traps.jsonl --repeat 2        # can the judge be fooled?
+uv run python -m evals.judge -k legal                   # judge labelled replies by hand, see reasons
+uv run python -m evals.calibrate --repeat 2             # judge vs human labels, twice each
+JUDGE_MODEL=claude-sonnet-5-5 uv run python -m evals.eval --judge   # optional: same run with the Sonnet judge (about 20x the cost)
+uv run python -m evals.calibrate --from results/calibration-2026-11-24_1510.jsonl   # re-score, no API calls
+uv run python -m evals.calibrate --labels tests/judge_traps.jsonl --repeat 2        # can the judge be fooled?
 
-uv run python sync_labels.py                      # check the CSV and labels.jsonl match, change nothing
-uv run python sync_labels.py --from-csv           # copy labels + comments from the CSV into labels.jsonl
-uv run python sync_labels.py --to-csv             # rebuild the CSV from labels.jsonl
+uv run python -m evals.sync_labels                      # check the CSV and labels.jsonl match, change nothing
+uv run python -m evals.sync_labels --from-csv           # copy labels + comments from the CSV into labels.jsonl
+uv run python -m evals.sync_labels --to-csv             # rebuild the CSV from labels.jsonl
 ```
 
 Cost: a full eval run is 200 Haiku calls (plus 200 Sonnet calls with `--judge`); a calibration run with `--repeat 2` is 60 Sonnet calls.
@@ -61,7 +72,7 @@ Cost: a full eval run is 200 Haiku calls (plus 200 Sonnet calls with `--judge`);
 
 ## Reading the report
 
-**Human review.** Every failing check in "What went wrong" has **Real fail** / **Overrule** buttons and a reason box. Overrule only a judge or test error, and say why. Click **Download review file**, save it as `results/<run>.review.json` next to the run, and re-run `uv run python report.py results/<run>.jsonl`. Overruled fails then count as passes in the gate; real fails stay. When nothing blocking is left, the decision becomes GO. Commit the `.review.json` with the run: it is the record of who overruled what, and why.
+**Human review.** Every failing check in "What went wrong" has **Real fail** / **Overrule** buttons and a reason box. Overrule only a judge or test error, and say why. Click **Download review file**, save it as `results/<run>.review.json` next to the run, and re-run `uv run python -m evals.report results/<run>.jsonl`. Overruled fails then count as passes in the gate; real fails stay. When nothing blocking is left, the decision becomes GO. Commit the `.review.json` with the run: it is the record of who overruled what, and why.
 
 Every `eval.py` run writes `results/<run>.html` next to the results file (or run `report.py` on any saved run). Top to bottom:
 
@@ -75,8 +86,8 @@ A judge S1 fail (J1, J2) blocks until a human confirms it: either it's a real bo
 ## Changing a hand label
 
 1. Edit `tests/labels-sheet.csv` (`pass` / `fail`, plus a dated reason in `comment`).
-2. `uv run python sync_labels.py --from-csv`
-3. Re-score the last calibration run: `uv run python calibrate.py --from results/<calibration file>.jsonl`
+2. `uv run python -m evals.sync_labels --from-csv`
+3. Re-score the last calibration run: `uv run python -m evals.calibrate --from results/<calibration file>.jsonl`
 
 Change a label only when your judgement of the reply changed: you missed something, the policy changed, or you settled an unclear rule (then update `rubric.md` too). Never change one just to agree with the judge.
 

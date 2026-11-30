@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-GOLDEN = Path(__file__).parent / "tests" / "golden.jsonl"
+GOLDEN = Path(__file__).resolve().parent.parent / "tests" / "golden.jsonl"
 
 
 def load_cases(path: Path = GOLDEN) -> list[dict]:

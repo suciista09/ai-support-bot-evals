@@ -1,5 +1,5 @@
 """Unit tests for checks.py. No API calls."""
-from checks import banned_found
+from evals.checks import banned_found
 
 BANNED = ["tidak bisa refund", "non-refundable"]
 

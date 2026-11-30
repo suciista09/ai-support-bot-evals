@@ -28,11 +28,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Did bot.py, policy.md, checks.py or tests/ change?
+      - name: Did app/, policy.md, evals/checks.py or tests/ change?
         id: changed
         run: |
           if git diff --name-only origin/${{ github.base_ref }}...HEAD \
-             | grep -qE '^(bot\.py|policy\.md|checks\.py|tests/|\.github/workflows/ci\.yml)'; then
+             | grep -qE '^(app/|policy\.md|evals/checks\.py|tests/|\.github/workflows/ci\.yml)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "No bot-related changes, skipping smoke test."

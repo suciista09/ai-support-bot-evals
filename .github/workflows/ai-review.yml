@@ -27,12 +27,12 @@ jobs:
             PR NUMBER: ${{ github.event.pull_request.number }}
 
             You review PRs for a bilingual (EN/ID) customer-support bot and its eval suite.
-            policy.md holds the rules (IDs like REF-05, SHP-02, ESC-01); bot.py is the prompt;
+            policy.md holds the rules (IDs like REF-05, SHP-02, ESC-01); app/bot.py is the bot and its prompt; evals/ holds the eval tools;
             tests/golden.jsonl are the cases; rubric.md is the LLM judge's rubric.
 
             Look only at this PR's diff. Flag, with the file and line:
             - a policy change that contradicts or duplicates another rule ID
-            - a policy or bot.py change that no test case covers
+            - a policy or app/bot.py change that no test case covers
             - a rubric or label change that means the judge must be re-calibrated
             - real bugs in Python code
             Skip style nits. If nothing is worth flagging, say so in one line.

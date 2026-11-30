@@ -1,7 +1,7 @@
 """Compare a run with a baseline run, so you only review what got worse.
 
-    uv run python compare.py results/<new>.jsonl                      # vs results/baseline.jsonl
-    uv run python compare.py results/<new>.jsonl --baseline results/<old>.jsonl
+    uv run python -m evals.compare results/<new>.jsonl                      # vs results/baseline.jsonl
+    uv run python -m evals.compare results/<new>.jsonl --baseline results/<old>.jsonl
 
 A case passes a run when every code check and every judge criterion passes
 (after human overrules in <run>.review.json, if there is one).
@@ -13,7 +13,7 @@ import argparse
 from collections import defaultdict
 from pathlib import Path
 
-from report import CRITERIA, apply_reviews, load, load_reviews
+from evals.report import CRITERIA, apply_reviews, load, load_reviews
 
 DROP = 2  # runs out of 5
 
