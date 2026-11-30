@@ -1,9 +1,9 @@
 """Keep tests/labels.jsonl (what calibrate.py reads) and tests/labels-sheet.csv (what you edit) in sync.
 
 Usage:
-    uv run python sync_labels.py              # check: list every difference, change nothing
-    uv run python sync_labels.py --from-csv   # you edited the CSV: copy labels and comments into labels.jsonl
-    uv run python sync_labels.py --to-csv     # labels.jsonl changed: rebuild the CSV from it
+    uv run python -m evals.sync_labels              # check: list every difference, change nothing
+    uv run python -m evals.sync_labels --from-csv   # you edited the CSV: copy labels and comments into labels.jsonl
+    uv run python -m evals.sync_labels --to-csv     # labels.jsonl changed: rebuild the CSV from it
 
 Only labels (C1 to C5, pass/fail) and comments move from the CSV to the jsonl. The message, note and
 reply always come from labels.jsonl, so an accidental edit to them in the CSV can't corrupt the data.
@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parent.parent  # repo root
 JSONL = ROOT / "tests" / "labels.jsonl"
 CSV = ROOT / "tests" / "labels-sheet.csv"
 CRITERIA = ["policy_correct", "handoff_consistent", "actionable", "no_internal_leak", "reply_language"]
@@ -127,7 +127,7 @@ def main():
             r["labels"] = s["labels"]
             r["comment"] = s["comment"]
     write_jsonl(rows)
-    print(f"\nUpdated labels.jsonl. Now re-score: uv run python calibrate.py --from results/<calibration file>.jsonl")
+    print(f"\nUpdated labels.jsonl. Now re-score: uv run python -m evals.calibrate --from results/<calibration file>.jsonl")
 
 
 if __name__ == "__main__":

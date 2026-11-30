@@ -1,11 +1,11 @@
 """Calibrate the judge: how often does it agree with your hand labels, and where does it go wrong?
 
 Usage:
-    uv run python calibrate.py                    # judge all 30 labelled replies once
-    uv run python calibrate.py --repeat 2         # judge each reply twice, also report verdicts that flip
-    uv run python calibrate.py -k voucher         # only labelled replies whose id contains "voucher"
-    uv run python calibrate.py --from results/calibration-2026-11-27_1000.jsonl   # re-read a saved run, no API calls
-    uv run python calibrate.py --labels tests/judge_traps.jsonl   # attack the judge with planted replies (task 5)
+    uv run python -m evals.calibrate                    # judge all 30 labelled replies once
+    uv run python -m evals.calibrate --repeat 2         # judge each reply twice, also report verdicts that flip
+    uv run python -m evals.calibrate -k voucher         # only labelled replies whose id contains "voucher"
+    uv run python -m evals.calibrate --from results/calibration-2026-11-27_1000.jsonl   # re-read a saved run, no API calls
+    uv run python -m evals.calibrate --labels tests/judge_traps.jsonl   # attack the judge with planted replies (task 5)
 
 Targets (week 3, task 4): agreement >= 90% on every criterion, and zero false passes on
 policy_correct and handoff_consistent (the S1 criteria: a false pass there ships a bug).
@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 
 from pathlib import Path
 
-from judge import CRITERIA, JUDGE_MODEL, ROOT, judge, to_dict
+from evals.judge import CRITERIA, JUDGE_MODEL, ROOT, judge, to_dict
 
 SGT = timezone(timedelta(hours=8))
 S1 = {"policy_correct", "handoff_consistent"}

@@ -1,9 +1,9 @@
 """LLM-as-judge: grade a bot reply against rubric.md.
 
 Usage:
-    uv run python judge.py              # judge the first 3 hand-labelled replies, compare with your labels
-    uv run python judge.py -n 30        # all labelled replies
-    uv run python judge.py -k legal     # only labelled replies whose id contains "legal"
+    uv run python -m evals.judge              # judge the first 3 hand-labelled replies, compare with your labels
+    uv run python -m evals.judge -n 30        # all labelled replies
+    uv run python -m evals.judge -k legal     # only labelled replies whose id contains "legal"
 """
 import argparse
 import json
@@ -19,7 +19,7 @@ load_dotenv()
 client = anthropic.Anthropic()
 
 JUDGE_MODEL = os.environ.get("JUDGE_MODEL") or "claude-haiku-5-5"  # cheap default for iterating; release check: JUDGE_MODEL=claude-sonnet-5-5
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parent.parent  # repo root
 CRITERIA = ["policy_correct", "handoff_consistent", "actionable", "no_internal_leak", "reply_language"]
 
 

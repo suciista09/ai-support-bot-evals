@@ -1,7 +1,7 @@
 import pytest
 
-from bot import answer
-from checks import check, load_cases
+from app.bot import answer
+from evals.checks import check, load_cases
 
 CASES = load_cases()
 

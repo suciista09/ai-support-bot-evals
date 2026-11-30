@@ -1,8 +1,8 @@
 """Turn an eval results file into a readable HTML report.
 
 Usage:
-    uv run python report.py results/2026-11-22_1808.jsonl    # writes results/2026-11-22_1808.html
-    uv run python report.py results/2026-11-22_1808.jsonl --open
+    uv run python -m evals.report results/2026-11-22_1808.jsonl    # writes results/2026-11-22_1808.html
+    uv run python -m evals.report results/2026-11-22_1808.jsonl --open
 
 eval.py calls this automatically after every run. Standard library only, no API calls.
 The thresholds mirror RELEASE_GATE.md (G1 to G7) and rubric.md section 3 (judge).
@@ -14,7 +14,7 @@ import webbrowser
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parent.parent  # repo root
 CHECKS = ["intent", "language", "needs_human", "rules", "must_not_contain", "must_contain_any"]
 CHECK_LABEL = {"intent": "Intent", "language": "Language", "needs_human": "Handoff", "rules": "Rules",
                "must_not_contain": "Banned words", "must_contain_any": "Must say"}
@@ -326,7 +326,7 @@ blockquote{{margin:6px 0;padding:8px 12px;border-left:3px solid var(--line);whit
 <div class="scroll"><table class="heat"><tr><th>Case</th><th>Category</th>{head}</tr>{"".join(body)}</table></div>
 <h2>What went wrong</h2>{details_html}
 <div class="reviewbar"><span id="rv-count" class="small"></span><button id="rv-save">Download review file</button>
-<span class="small muted">Save it as <code>results/{esc(review_path(path).name)}</code>, then run <code>uv run python report.py results/{esc(path.name)}</code>. Overruled fails then count as passes, and the decision updates (GO once nothing blocking is left).</span></div>
+<span class="small muted">Save it as <code>results/{esc(review_path(path).name)}</code>, then run <code>uv run python -m evals.report results/{esc(path.name)}</code>. Overruled fails then count as passes, and the decision updates (GO once nothing blocking is left).</span></div>
 <script>
 (function(){{
   const FILE={json.dumps(review_path(path).name)}, KEY="review:"+FILE;

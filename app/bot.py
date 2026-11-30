@@ -11,7 +11,7 @@ load_dotenv()
 client = anthropic.Anthropic()
 
 MODEL = "claude-haiku-5-5"
-POLICY_FILE = Path(__file__).parent / "policy.md"
+POLICY_FILE = Path(__file__).resolve().parent.parent / "policy.md"
 
 def load_policy()->str:
     text = POLICY_FILE.read_text(encoding="utf-8")

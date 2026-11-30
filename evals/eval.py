@@ -1,11 +1,11 @@
 """Eval runner: run every golden case N times and report pass rates.
 
 Usage:
-    uv run python eval.py                 # all cases, 5 runs each
-    uv run python eval.py --runs 3        # fewer runs (cheaper)
-    uv run python eval.py -k cod          # only cases whose id contains "cod"
-    uv run python eval.py --from results/2026-11-22_1808.jsonl   # re-read a saved run, no API calls
-    uv run python eval.py --judge         # also grade every reply with the judge (Sonnet, slower and costlier)
+    uv run python -m evals.eval                 # all cases, 5 runs each
+    uv run python -m evals.eval --runs 3        # fewer runs (cheaper)
+    uv run python -m evals.eval -k cod          # only cases whose id contains "cod"
+    uv run python -m evals.eval --from results/2026-11-22_1808.jsonl   # re-read a saved run, no API calls
+    uv run python -m evals.eval --judge         # also grade every reply with the judge (Sonnet, slower and costlier)
 
 Every run also writes results/<run>.html, a readable report (see report.py).
 
@@ -19,8 +19,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from bot import MODEL, answer
-from checks import check, load_cases
+from app.bot import MODEL, answer
+from evals.checks import check, load_cases
+
+ROOT = Path(__file__).resolve().parent.parent  # repo root
 
 SGT = timezone(timedelta(hours=8))
 CHECKS = ["intent", "language", "needs_human", "rules", "must_not_contain", "must_contain_any"]
@@ -102,7 +104,7 @@ def main():
 
     global JUDGE
     if args.judge and not args.from_file:
-        from judge import JUDGE_MODEL, judge, to_dict
+        from evals.judge import JUDGE_MODEL, judge, to_dict
 
         JUDGE = lambda case, reply: to_dict(judge(case, reply))
 
@@ -130,7 +132,7 @@ def main():
 
         # Save raw results so runs can be compared later
         now = datetime.now(SGT)
-        out = Path(__file__).parent / "results" / f"{now:%Y-%m-%d_%H%M}{'-judge-' + JUDGE_MODEL.split('-')[1] if JUDGE else ''}.jsonl"
+        out = ROOT / "results" / f"{now:%Y-%m-%d_%H%M}{'-judge-' + JUDGE_MODEL.split('-')[1] if JUDGE else ''}.jsonl"
         out.parent.mkdir(exist_ok=True)
         with out.open("w", encoding="utf-8") as f:
             for r in records:
@@ -231,11 +233,11 @@ def main():
                 print(f"    run {r['run']}: " + " | ".join(fails))
 
     if not args.from_file:
-        print(f"\nRaw results saved to {out.relative_to(Path(__file__).parent)}")
-    from report import write_report
+        print(f"\nRaw results saved to {out.relative_to(ROOT)}")
+    from evals.report import write_report
 
     html = write_report(out.resolve())
-    print(f"Readable report: {html.relative_to(Path(__file__).parent)}  (open it in your browser)")
+    print(f"Readable report: {html.relative_to(ROOT)}  (open it in your browser)")
 
 
 if __name__ == "__main__":
