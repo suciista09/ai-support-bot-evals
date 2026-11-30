@@ -10,8 +10,9 @@ wheels/
 .venv
 .env
 
-.DS_Store
-
 #result
 results/*
+!results/*.review.json
+
 .vscode/
+.DS_Store

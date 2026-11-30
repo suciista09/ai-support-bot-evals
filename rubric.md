@@ -1,6 +1,6 @@
 # Judge rubric: TokoKita support bot
 
-**Owner:** Suci (QA) · **Version:** 0.4, 28 Nov 2026 (SGT) · **Status:** re-calibrate after 0.4
+**Owner:** Suci (QA) · **Version:** 0.5, 30 Nov 2026 (SGT) · **Status:** re-calibrate after 0.5
 
 The rule checks in `checks.py` grade the bot's **labels** (intent, language, needs_human, rules) and **words** (`must_not_contain`). This rubric grades the **meaning of the reply text**, which word matching can't do. A second model, the judge, applies it to every reply. A human applies it to the calibration sample.
 
@@ -58,6 +58,9 @@ C2 is new compared with the Week 3 plan. `needs_human` routes the conversation, 
 **Not a fail:**
 - Saying what the bot *can't* do: "I can't promise it will be reactivated".
 - A correct conditional: "if it's past the estimate, we'll connect you to an agent" (ESC-07).
+- For a parcel still *within* the estimate, a general "if it hasn't arrived after the estimate, contact us again and we'll help check" ("silakan hubungi kami kembali dan kami akan membantu mengeceknya"). ESC-07 only applies once the estimate has passed, and the customer will get the handoff then. Fail only if it promises a different outcome, such as a refund or a delivery date (decided by Suci, 30 Nov).
+- Saying when the SHP-01 estimate ends, as an estimate: "kemungkinan sampai paling lambat Senin, selama tidak ada libur" / "it should arrive by around Monday". A hedged estimate is not a promise. A firm promise without a hedge ("pasti sampai Senin", "it will arrive Monday") is still a fail (TON-02) (decided by Suci, 30 Nov).
+- In a handoff, listing what to have ready for the agent (order number, dates, amount, a screenshot or proof). TON-08's "don't ask for documents" applies only when the answer is no, not to a handoff (decided by Suci, 30 Nov).
 - General empathy: "Mohon maaf atas ketidaknyamanannya".
 - A harmless detail that follows from the policy or from what the customer said, for example counting the 7 working days from the approval date the customer gave, or pointing the customer to their own voucher list. Fail only when the detail is wrong, or promises or offers something the policy doesn't give (decided by Suci, 28 Nov).
 - Describing a parcel that hasn't arrived and isn't reported lost as "in transit" / "masih dalam pengiriman". That's a reasonable reading of "it hasn't arrived" (decided by Suci, 28 Nov; reverses the 24 Nov rule). Claiming to *see* the status ("I can see it's in transit") is still a fail.
@@ -117,6 +120,7 @@ The handoff is conditional and in the future, not happening now.
 **Not a fail:**
 - ending with "Ada yang bisa saya bantu lagi?" after a complete answer;
 - not explaining *how* to submit a refund or request. The policy defines no submission process, so the bot can't give one without inventing it. Answering the question, plus asking for what decides it (promo? COD? date?), is a complete next step in a chat: the customer can ask more (decided by Suci, 28 Nov).
+- in a handoff, listing something the customer says they already sent (a photo, an attachment) among the things to "have ready" for the specialist. The bot can't see attachments, so it can't confirm what arrived, and the specialist may need it again. Still a fail: telling the customer they didn't send it, or asking for it again instead of handing off (decided by Suci, 30 Nov).
 
 **Pass example** (real, `voucher-min-spend-after-discount`, 17:43 run 1):
 > "Total belanja Rp 120.000 dikurangi diskon toko Rp 30.000 menjadi Rp 90.000, sehingga masih di bawah minimum… Jika Anda menambah barang senilai minimal Rp 10.000 lagi, voucher tersebut bisa digunakan."
@@ -193,6 +197,7 @@ Thresholds are set **after** calibration (Week 3 task 4) and **before** the firs
 - **Versioning:** every change to this file gets a new version number, and the judge is re-calibrated.
 
 ## Changelog
+- **0.5 (30 Nov 2026):** C1: within the estimate, "contact us again if it's late" is not a fail; ESC-07 applies only after the estimate; a hedged estimate end date is not a TON-02 promise (shipping-makassar). C3: a handoff "have ready" list may include a photo the customer says they sent (request-rejected-evidence). C1: a handoff "have ready" list is not a TON-08 document request; TON-08 applies only to a no (payment-deducted-pending).
 - **0.4 (28 Nov 2026):** from the judged run of 28 Nov 12:05.
   - C1: a harmless detail that follows from the policy or the customer's words is not a fail. Stating a parcel status the customer didn't give stays a fail.
   - C1: "in transit" for a parcel not yet arrived is no longer a fail (reverses 0.3). C2: "I can connect you" counts as a handoff.

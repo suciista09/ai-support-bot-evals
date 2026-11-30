@@ -371,6 +371,8 @@ if __name__ == "__main__":
     ap.add_argument("results", help="results/<run>.jsonl from eval.py")
     ap.add_argument("--open", action="store_true", help="open the report in your browser")
     a = ap.parse_args()
+    if a.results.endswith(".review.json"):  # accept the review file too: use its run
+        a.results = a.results[: -len(".review.json")] + ".jsonl"
     out = write_report(ROOT / a.results if not Path(a.results).is_absolute() else Path(a.results))
     print(f"Report: {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}")
     if a.open:

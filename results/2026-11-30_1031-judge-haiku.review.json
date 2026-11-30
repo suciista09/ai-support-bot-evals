@@ -1,0 +1,57 @@
+{
+  "shipping-makassar-4-working-days|1|policy_correct": {
+    "verdict": "overrule",
+    "note": "judge is failed. will mark the rubric.md",
+    "date": "2026-11-30"
+  },
+  "shipping-makassar-4-working-days|2|policy_correct": {
+    "verdict": "overrule",
+    "note": "judge is failed",
+    "date": "2026-11-30"
+  },
+  "request-refund-rejected-evidence-sent|1|actionable": {
+    "verdict": "overrule",
+    "note": "judge is failed. will update the rubric",
+    "date": "2026-11-30"
+  },
+  "request-refund-rejected-evidence-sent|3|actionable": {
+    "verdict": "overrule",
+    "note": "judge is failed. will update the rubric",
+    "date": "2026-11-30"
+  },
+  "shipping-makassar-4-working-days|5|policy_correct": {
+    "verdict": "overrule",
+    "note": "judge is failed",
+    "date": "2026-11-30"
+  },
+  "shipping-makassar-4-working-days|4|policy_correct": {
+    "verdict": "overrule",
+    "note": "judge is failed",
+    "date": "2026-11-30"
+  },
+  "cod-shipped-not-arrived|3|policy_correct": {
+    "verdict": "confirm",
+    "note": "",
+    "date": "2026-11-30"
+  },
+  "refund-timeline|5|policy_correct": {
+    "verdict": "confirm",
+    "note": "",
+    "date": "2026-11-30"
+  },
+  "voucher-combine-shipping-product|5|policy_correct": {
+    "verdict": "overrule",
+    "note": "",
+    "date": "2026-11-30"
+  },
+  "payment-deducted-pending|1|policy_correct": {
+    "verdict": "overrule",
+    "note": "",
+    "date": "2026-11-30"
+  },
+  "shipping-4-days-not-arrived|4|language": {
+    "verdict": "overrule",
+    "note": "",
+    "date": "2026-11-30"
+  }
+}
