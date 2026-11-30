@@ -1,0 +1,43 @@
+# CI step 3: Claude reviews each new PR and leaves comments. Haiku, a few cents per PR.
+# Runs when a PR is opened or reopened (not on every push) to keep cost down.
+# To review again: re-run this job from the Actions tab.
+name: ai-review
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            You review PRs for a bilingual (EN/ID) customer-support bot and its eval suite.
+            policy.md holds the rules (IDs like REF-05, SHP-02, ESC-01); bot.py is the prompt;
+            tests/golden.jsonl are the cases; rubric.md is the LLM judge's rubric.
+
+            Look only at this PR's diff. Flag, with the file and line:
+            - a policy change that contradicts or duplicates another rule ID
+            - a policy or bot.py change that no test case covers
+            - a rubric or label change that means the judge must be re-calibrated
+            - real bugs in Python code
+            Skip style nits. If nothing is worth flagging, say so in one line.
+            Post one short summary comment with `gh pr comment`, and inline comments for specific lines.
+          claude_args: |
+            --model claude-haiku-5-5
+            --max-turns 8
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
