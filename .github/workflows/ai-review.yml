@@ -36,8 +36,10 @@ jobs:
             - a rubric or label change that means the judge must be re-calibrated
             - real bugs in Python code
             Skip style nits. If nothing is worth flagging, say so in one line.
+            Work efficiently: read the diff once with `gh pr diff`, open other files only when a finding needs it,
+            and post the summary comment before anything else that is optional.
             Post one short summary comment with `gh pr comment`, and inline comments for specific lines.
           claude_args: |
             --model claude-haiku-5-5
-            --max-turns 8
+            --max-turns 20
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
