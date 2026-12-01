@@ -49,6 +49,13 @@ def test_bad_request_is_rejected_before_the_bot(client, body):
     assert client.calls == []  # no Claude call, no cost
 
 
+def test_chat_page_is_served(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+    assert 'fetch("/chat"' in r.text
+
+
 def test_history_reaches_the_bot(client):
     history = [
         {"role": "customer", "content": "paket saya belum sampai"},

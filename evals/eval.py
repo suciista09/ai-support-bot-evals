@@ -16,7 +16,7 @@ import argparse
 import json
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from app.bot import MODEL, answer
@@ -37,7 +37,7 @@ JUDGE = None  # the judge() function, loaded only with --judge
 def run_once(case: dict, run: int) -> dict:
     record = {"id": case["id"], "category": case.get("category"), "style": case.get("style"), "run": run}
     try:
-        reply = answer(case["message"], case.get("history"))
+        reply = answer(case["message"], case.get("history"), date.fromisoformat(case["today"]) if case.get("today") else None)
     except Exception as e:  # API error, timeout, invalid output...
         record.update(error=f"{type(e).__name__}: {e}", checks={}, passed=False)
         return record

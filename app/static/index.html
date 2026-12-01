@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokoKita Support</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --text:#1d2433; --muted:#6b7280; --brand:#0f766e; --me:#0f766e; --me-text:#fff; --bot:#eef1f4; --warn-bg:#fff7e6; --warn:#92400e; --border:#e3e6ea; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1115; --card:#171a21; --text:#e6e8eb; --muted:#9aa3ae; --brand:#2dd4bf; --me:#115e59; --me-text:#fff; --bot:#232833; --warn-bg:#3a2a10; --warn:#fbbf24; --border:#2a2f3a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:640px; height:100dvh; margin:0 auto; display:flex; flex-direction:column; background:var(--card); border-inline:1px solid var(--border); }
+  header { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+  header b { color:var(--brand); }
+  header small { color:var(--muted); margin-left:auto; }
+  #log { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:82%; padding:9px 13px; border-radius:14px; white-space:pre-wrap; word-wrap:break-word; }
+  .customer { align-self:flex-end; background:var(--me); color:var(--me-text); border-bottom-right-radius:4px; }
+  .bot { align-self:flex-start; background:var(--bot); border-bottom-left-radius:4px; }
+  .note { align-self:center; font-size:13px; color:var(--warn); background:var(--warn-bg); padding:6px 12px; border-radius:10px; }
+  .error { align-self:center; font-size:13px; color:#b91c1c; }
+  .typing { color:var(--muted); font-style:italic; }
+  form { display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--border); }
+  textarea { flex:1; resize:none; font:inherit; padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text); max-height:120px; }
+  button { font:inherit; padding:0 16px; border:0; border-radius:10px; background:var(--brand); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  .hint { color:var(--muted); font-size:13px; text-align:center; margin:auto 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><b>TokoKita</b> Customer Support <small id="status">online</small></header>
+  <div id="log"><p class="hint" id="hint">Tanya soal refund, pengiriman, atau voucher.<br>Ask about refunds, shipping or vouchers.</p></div>
+  <form id="form">
+    <textarea id="input" rows="1" maxlength="2000" placeholder="Tulis pesan… / Type a message…" required></textarea>
+    <button id="send" type="submit">Kirim</button>
+  </form>
+</div>
+<script>
+// The server keeps no state: this page holds the conversation and sends it with every message.
+const history = [];
+let handedOff = false;
+const log = document.getElementById("log"), form = document.getElementById("form");
+const input = document.getElementById("input"), send = document.getElementById("send");
+
+function add(cls, text) {
+  document.getElementById("hint")?.remove();
+  const div = document.createElement("div");
+  div.className = cls;
+  div.textContent = text;            // textContent, not innerHTML: never render bot or user text as HTML
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  return div;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const message = input.value.trim();
+  if (!message) return;
+  input.value = "";
+  add("msg customer", message);
+  send.disabled = true;
+  const typing = add("msg bot typing", "mengetik…");
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, history }),
+    });
+    if (!res.ok) throw new Error(res.status === 422 ? "Pesan tidak valid." : `Server error ${res.status}`);
+    const data = await res.json();
+    typing.remove();
+    add("msg bot", data.answer);
+    history.push({ role: "customer", content: message }, { role: "bot", content: data.answer });
+    if (data.needs_human && !handedOff) {
+      handedOff = true;
+      add("note", "Percakapan diteruskan ke agen manusia. / Handed over to a human agent.");
+      document.getElementById("status").textContent = "agent requested";
+    }
+  } catch (err) {
+    typing.remove();
+    add("error", "Maaf, terjadi kesalahan. Coba lagi. (" + err.message + ")");
+    input.value = message;             // give the message back so the customer can resend it
+  } finally {
+    send.disabled = false;
+    input.focus();
+  }
+});
+
+// Enter sends, Shift+Enter adds a new line
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+});
+</script>
+</body>
+</html>

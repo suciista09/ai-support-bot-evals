@@ -1,6 +1,8 @@
+from datetime import date, datetime
 from pathlib import Path
 import re
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 import anthropic
 from dotenv import load_dotenv
@@ -52,7 +54,13 @@ For a COD order, never say the customer can get or request a refund, even if the
 {load_policy()}
 </policy>"""
 
-def answer(message: str, history: list[dict] | None = None) -> BotReply:
+def today_line(today: date | None = None) -> str:
+    """The model doesn't know today's date; without it, it can't count working days from an order date."""
+    d = today or datetime.now(ZoneInfo("Asia/Jakarta")).date()
+    return f"Today is {d:%A %d %B %Y} (Indonesia, WIB)."
+
+
+def answer(message: str, history: list[dict] | None = None, today: date | None = None) -> BotReply:
     """history: earlier turns, oldest first, as {"role": "customer" | "bot", "content": text}.
 
     The server keeps no state: the caller sends the conversation so far with every message.
@@ -65,7 +73,10 @@ def answer(message: str, history: list[dict] | None = None) -> BotReply:
     response = client.messages.parse(
         model=MODEL,
         max_tokens=4000,
-        system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],  # cached: same prompt every call
+        system=[
+            {"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}},  # cached: same prompt every call
+            {"type": "text", "text": today_line(today)},  # after the cache breakpoint, so a new day doesn't break the cache
+        ],
         messages=messages,
         output_format=BotReply,
     )
