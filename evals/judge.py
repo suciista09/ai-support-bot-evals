@@ -68,7 +68,15 @@ The case note tells you what correct behaviour looks like for this message; use 
 def judge(case: dict, reply) -> JudgeResult:
     """Grade one reply. `reply` is a BotReply or a dict with answer, needs_human and rules_applied."""
     r = reply if isinstance(reply, dict) else reply.model_dump()
-    user = f"""<customer_message>
+    history = "".join(f"{t['role']}: {t['content']}\n" for t in case.get("history") or [])
+    # only multi-turn cases get this block, so single-turn prompts (and calibration) are unchanged
+    convo = (
+        f"<conversation_so_far>\n{history}</conversation_so_far>\n"
+        "Grade only the bot's reply to the latest customer message. Use the conversation for context: "
+        "facts the customer already gave count as given, and asking for them again is a C3 fail.\n\n"
+        if history else ""
+    )
+    user = f"""{convo}<customer_message>
 {case["message"]}
 </customer_message>
 

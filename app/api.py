@@ -3,6 +3,7 @@
     uv run uvicorn app.api:app --reload      # then open http://localhost:8000/docs
 """
 import logging
+from typing import Literal
 
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
@@ -13,14 +14,36 @@ log = logging.getLogger("uvicorn.error")  # shows up in the uvicorn console
 app = FastAPI(title="TokoKita support bot")
 
 
+MAX_HISTORY = 20  # turns the bot sees: about 10 exchanges; also caps tokens per message
+
+
+class Turn(BaseModel):
+    role: Literal["customer", "bot"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
 class ChatRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=2000, description="What the customer wrote")
+    message: str = Field(min_length=1, max_length=2000, description="What the customer wrote now")
+    history: list[Turn] = Field(
+        default=[],
+        max_length=200,  # hard guard against abuse; normal long chats are trimmed, not rejected
+        description=f"Earlier turns, oldest first. The server keeps no state, so the caller sends them each time. Only the latest {MAX_HISTORY} are used.",
+    )
 
 
 class ChatResponse(BaseModel):
     """What the caller (a chat widget, an app) gets. Internal signals stay in our logs."""
     answer: str
     needs_human: bool = Field(description="True: route this conversation to a human agent")
+
+
+def trim(history: list[dict]) -> list[dict]:
+    """Keep the latest MAX_HISTORY turns. Claude needs the conversation to start with the customer,
+    so if the cut lands on a bot turn, drop that one too."""
+    kept = history[-MAX_HISTORY:]
+    while kept and kept[0]["role"] != "customer":
+        kept = kept[1:]
+    return kept
 
 
 @app.get("/health")
@@ -33,7 +56,8 @@ def health():
 def chat(req: ChatRequest) -> ChatResponse:
     # plain `def`, not `async def`: answer() blocks while it waits for Claude,
     # so FastAPI runs it in a worker thread and other requests aren't held up.
-    reply: BotReply = answer(req.message)
+    history = trim([t.model_dump() for t in req.history])
+    reply: BotReply = answer(req.message, history)
     # intent, language and rules_applied are for us (monitoring, evals), not for the customer's app
-    log.info("chat intent=%s lang=%s human=%s rules=%s", reply.intent, reply.language, reply.needs_human, reply.rules_applied)
+    log.info("chat turns=%d intent=%s lang=%s human=%s rules=%s", len(history) + 1, reply.intent, reply.language, reply.needs_human, reply.rules_applied)
     return ChatResponse(answer=reply.answer, needs_human=reply.needs_human)

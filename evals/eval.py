@@ -37,7 +37,7 @@ JUDGE = None  # the judge() function, loaded only with --judge
 def run_once(case: dict, run: int) -> dict:
     record = {"id": case["id"], "category": case.get("category"), "style": case.get("style"), "run": run}
     try:
-        reply = answer(case["message"])
+        reply = answer(case["message"], case.get("history"))
     except Exception as e:  # API error, timeout, invalid output...
         record.update(error=f"{type(e).__name__}: {e}", checks={}, passed=False)
         return record

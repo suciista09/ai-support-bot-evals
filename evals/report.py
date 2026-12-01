@@ -281,7 +281,9 @@ def build(path: Path) -> str:
         details.append(
             f'<details id="{esc(cid)}" open><summary><b>{esc(cid)}</b> <span class="muted">· {esc(rs[0].get("category", ""))}'
             f' · {len(runs)} of {len(rs)} runs with a problem</span></summary>'
-            f'<div class="meta"><div><span class="k">Customer</span> {esc(g.get("message", ""))}</div>'
+            '<div class="meta">'
+            + "".join(f'<div><span class="k">{esc(t["role"].title())} (earlier)</span> {esc(t["content"])}</div>' for t in g.get("history") or [])
+            + f'<div><span class="k">Customer</span> {esc(g.get("message", ""))}</div>'
             f'<div><span class="k">Expected</span> {esc(g.get("note", "") or "(no note)")}</div></div>{"".join(runs)}</details>')
     details_html = "".join(details) or '<p class="muted">No problems: every run passed every check.</p>'
 
