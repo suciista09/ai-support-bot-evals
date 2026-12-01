@@ -15,8 +15,8 @@ jobs:
       - run: uv sync
       - name: Lint (syntax errors and undefined names only)
         run: uvx ruff check --select E9,F63,F7,F82 .
-      - name: Unit tests (no API calls)
-        run: uv run pytest tests/test_checks.py -v
+      - name: Unit + API tests (no API calls)
+        run: uv run pytest tests/test_checks.py tests/test_api.py -v
 
   # CI step 2: real bot replies (~$0.01, Haiku). Waits for the free checks, and only runs
   # on PRs that change the bot's behaviour.
