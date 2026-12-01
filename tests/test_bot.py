@@ -11,7 +11,7 @@ def test_bot(case):
     # The bot is not deterministic: a case that misses 1 run in 5 would make CI red at random.
     # Retry once; a real regression fails both tries.
     for attempt in (1, 2):
-        reply = answer(case["message"])
+        reply = answer(case["message"], case.get("history"))
         print(f"Test case {case['id']} (try {attempt}). Reply: {reply.answer}")
         failed = {name: r["detail"] for name, r in check(case, reply).items() if not r["ok"]}
         if not failed:

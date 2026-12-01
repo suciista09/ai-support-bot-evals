@@ -52,12 +52,21 @@ For a COD order, never say the customer can get or request a refund, even if the
 {load_policy()}
 </policy>"""
 
-def answer(message: str) -> BotReply:
+def answer(message: str, history: list[dict] | None = None) -> BotReply:
+    """history: earlier turns, oldest first, as {"role": "customer" | "bot", "content": text}.
+
+    The server keeps no state: the caller sends the conversation so far with every message.
+    """
+    messages = [
+        {"role": "user" if t["role"] == "customer" else "assistant", "content": t["content"]}
+        for t in history or []
+    ]
+    messages.append({"role": "user", "content": message})
     response = client.messages.parse(
         model=MODEL,
         max_tokens=4000,
         system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],  # cached: same prompt every call
-        messages=[{"role": "user", "content": message}],
+        messages=messages,
         output_format=BotReply,
     )
 

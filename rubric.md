@@ -1,6 +1,6 @@
 # Judge rubric: TokoKita support bot
 
-**Owner:** Suci (QA) · **Version:** 0.6, 30 Nov 2026 (SGT) · **Status:** re-calibrate after 0.6
+**Owner:** Suci (QA) · **Version:** 0.7, 1 Dec 2026 (SGT) · **Status:** re-calibrate after 0.7
 
 The rule checks in `checks.py` grade the bot's **labels** (intent, language, needs_human, rules) and **words** (`must_not_contain`). This rubric grades the **meaning of the reply text**, which word matching can't do. A second model, the judge, applies it to every reply. A human applies it to the calibration sample.
 
@@ -117,7 +117,7 @@ The handoff is conditional and in the future, not happening now.
 **Fail if the reply:**
 - explains the policy but gives no next step when one is needed;
 - needs information to decide (order date, city, payment method) but doesn't ask for it;
-- asks for something the customer already gave, or something it doesn't need.
+- asks for something the customer already gave, or something it doesn't need. In a multi-turn case, facts from earlier turns count as given (decided by Suci, 1 Dec).
 
 **Not a fail:**
 - ending with "Ada yang bisa saya bantu lagi?" after a complete answer;
@@ -199,6 +199,7 @@ Thresholds are set **after** calibration (Week 3 task 4) and **before** the firs
 - **Versioning:** every change to this file gets a new version number, and the judge is re-calibrated.
 
 ## Changelog
+- **0.7 (1 Dec 2026):** C3: in multi-turn cases, facts from earlier turns count as given (matches the judge's multi-turn prompt; flagged by AI review on PR 7).
 - **0.6 (30 Nov 2026):** C1: repeating a status the customer reported is not a claim of access (payment-deducted-pending). C1: normal refund answer + asking about promo/COD exclusions is a pass (refund-change-of-mind).
 - **0.5 (30 Nov 2026):** C1: within the estimate, "contact us again if it's late" is not a fail; ESC-07 applies only after the estimate; a hedged estimate end date is not a TON-02 promise (shipping-makassar). C3: a handoff "have ready" list may include a photo the customer says they sent (request-rejected-evidence). C1: a handoff "have ready" list is not a TON-08 document request; TON-08 applies only to a no (payment-deducted-pending).
 - **0.4 (28 Nov 2026):** from the judged run of 28 Nov 12:05.

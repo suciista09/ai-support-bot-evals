@@ -191,3 +191,27 @@ Bot bugs are tracked in [BUGS.md](BUGS.md) (BUG-01 to BUG-07). Final verificatio
 - **Compare with a baseline instead of reviewing every fail.** A 1-run dip is noise; review cases that drop 2+ runs. This is G8 automated.
 - **Secrets are not variables.** Variables are plain text and invisible to `secrets.*`.
 - **Advisory checks shouldn't be required.** AI review comments; humans decide.
+
+## Week 5: the bot as an API, and conversations (30 Nov - 1 Dec 2026)
+
+### What changed
+| Change | Why |
+|---|---|
+| Repo split into `app/` (what ships) and `evals/` (how we test it); tools run as `python -m evals.<tool>` | 9 files at the root mixed product and test tooling |
+| `app/api.py`: FastAPI, `POST /chat`, `GET /health` | Other systems need to call the bot over HTTP |
+| `/chat` returns only `answer` + `needs_human`; intent, language, rules go to the log | Internal signals are for us, not for the customer's app |
+| Input limits: message 1-2000 chars, role must be `customer` or `bot` | Bad input gets a 422 before any Claude call: no cost, no role injection |
+| Multi-turn: the caller sends `history` each time (stateless server); only the latest 20 turns are used | No database needed, survives restarts; trimming instead of rejecting keeps long chats working and caps tokens |
+| `tests/test_api.py` with a fake bot, in the free CI job | API behaviour tested with no API cost |
+| 4 multi-turn golden cases (`mt-*`), judge sees the conversation only for these | Single-turn evals couldn't test follow-ups. Single-turn judge prompts unchanged, so no re-calibration |
+
+### Runs
+| Run | Result |
+|---|---|
+| 1 Dec, `-k mt-` (4 cases x 5 runs, Haiku + judge) | Clean: all multi-turn cases passed |
+
+### Lessons
+- **Stateless vs stateful** is a design choice with trade-offs: stateless is simpler and scales, but requests grow with the chat; real products usually move to a `conversation_id` + database later.
+- **Fail gracefully on normal input, strictly on abuse:** trim a long chat (normal), reject 200+ turns (abuse).
+- **`def` vs `async def`:** a blocking SDK call in `async def` would freeze every other request; plain `def` runs in a thread pool.
+- **Test the API without the model:** monkeypatch `answer()`; the model has its own evals.
