@@ -1,11 +1,13 @@
 """HTTP API for the support bot.
 
-    uv run uvicorn app.api:app --reload      # then open http://localhost:8000/docs
+    uv run uvicorn app.api:app --reload      # chat page: http://localhost:8000  ·  API docs: /docs
 """
 import logging
 from typing import Literal
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.bot import MODEL, BotReply, answer
@@ -44,6 +46,12 @@ def trim(history: list[dict]) -> list[dict]:
     while kept and kept[0]["role"] != "customer":
         kept = kept[1:]
     return kept
+
+
+@app.get("/", include_in_schema=False)
+def chat_page():
+    """The demo chat page. It calls POST /chat and keeps the conversation in the browser."""
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
 @app.get("/health")
