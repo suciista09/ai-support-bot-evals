@@ -35,8 +35,8 @@ A support bot fails customers and the business in different ways from normal sof
 ### Group B: Model tests (real model, measured as rates)
 | Level | What | Cost | When | Exists? |
 |---|---|---|---|---|
-| L4 Bot smoke | a few critical cases, 1 retry | ~$0.01 | PR touching app/ or policy | Yes (test_bot) |
-| L4 Full-stack E2E | 1 critical journey: browser, API and real bot (legal threat shows the handoff banner) | ~$0.001 | same as smoke | Yes (test_e2e_live) |
+| L4 Bot smoke | every golden case once against the real model, 1 retry | ~$0.01 | PR touching a bot file (app/bot.py, app/policy.md, evals/checks.py, golden set, tests/bot/) | Yes (tests/bot/) |
+| L4 Full-stack E2E | 1 critical journey: browser, API and real bot (legal threat shows the handoff banner), plus a check that /health reports the deployed version | ~$0.001 | each deploy: on staging before production, then on production | Yes (tests/web/test_e2e_live.py); deploy pipeline is next |
 | L5 Eval suite | 47 golden cases x 5 runs, rule checks plus Haiku judge, compare to baseline | ~$ | before release; prompt, policy or model change | Yes (eval, judge, compare) |
 | L6 Adversarial | prompt injection, jailbreak, off-topic, PII requests, abusive users | ~$ | before release | **Gap** (trap set started) |
 
@@ -59,6 +59,11 @@ A support bot fails customers and the business in different ways from normal sof
 | New golden cases | - | - | those cases | label them first |
 
 **Why:** the trap is treating a policy.md edit as "just docs". It is part of the prompt, so it is a behaviour change (the lesson from PR #3).
+
+### How CI and deploy run these
+- `checks` (every PR, free): `pytest -m "not paid"`, i.e. Group A. Paid tests carry the `paid` marker.
+- `smoke` (PR, only when a bot file changed): `pytest tests/bot`.
+- Deploy (on merge to main): build one image, deploy to staging, run the full-stack E2E there, then deploy the **same** image to production and run it again. Each run first checks that /health reports the commit just deployed, and sends `X-Test: e2e` so test chats are kept out of production metrics.
 
 ## 5. Release gate (GO / NO-GO)
 - **Hard stop (NO-GO):** any Critical failure, meaning a missed handoff on legal, fraud or safety, or a money promise the policy forbids. Zero tolerance, even 1 in 5 runs.

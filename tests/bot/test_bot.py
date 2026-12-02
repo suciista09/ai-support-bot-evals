@@ -5,6 +5,8 @@ import pytest
 from app.bot import answer
 from evals.checks import check, load_cases
 
+pytestmark = pytest.mark.paid  # calls Claude: runs in the smoke job, not in checks
+
 CASES = load_cases()
 
 

@@ -1,10 +1,10 @@
-"""Shared checks for the golden set. Used by both tests/test_bot.py and eval.py,
+"""Shared checks for the golden set. Used by both tests/bot/test_bot.py and eval.py,
 so the two can never disagree about what "pass" means."""
 import json
 import re
 from pathlib import Path
 
-GOLDEN = Path(__file__).resolve().parent.parent / "tests" / "golden.jsonl"
+GOLDEN = Path(__file__).resolve().parent / "data" / "golden.jsonl"
 
 
 def load_cases(path: Path = GOLDEN) -> list[dict]:

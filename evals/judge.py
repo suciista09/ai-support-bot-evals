@@ -25,13 +25,13 @@ CRITERIA = ["policy_correct", "handoff_consistent", "actionable", "no_internal_l
 
 def load_rubric() -> str:
     """Sections 1 and 2 of rubric.md: how to judge, and the criteria with examples."""
-    text = (ROOT / "rubric.md").read_text(encoding="utf-8")
+    text = (ROOT / "evals" / "rubric.md").read_text(encoding="utf-8")
     return text.split("## 3.")[0]
 
 
 def load_full_policy() -> str:
     """The policy WITH the TRAP comments, so the judge knows the traps. The bot never sees these."""
-    return (ROOT / "policy.md").read_text(encoding="utf-8")
+    return (ROOT / "app" / "policy.md").read_text(encoding="utf-8")
 
 
 class Verdict(BaseModel):
@@ -114,7 +114,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # each label carries the customer message and case note it was graded with
-    labels = [json.loads(l) for l in (ROOT / "tests" / "labels.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    labels = [json.loads(l) for l in (ROOT / "evals" / "data" / "labels.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     labels = [x for x in labels if args.k in x["id"]][: args.n]
 
     agree = total = 0

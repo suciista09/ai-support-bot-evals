@@ -1,7 +1,7 @@
 """Browser tests for the chat page: a real browser, the real API, a fake bot (no Claude call, no cost).
 
     uv run playwright install chromium      # once
-    uv run pytest tests/test_e2e.py -v      # add --headed to watch the browser
+    uv run pytest tests/web/test_e2e.py -v      # add --headed to watch the browser
 """
 import time
 
@@ -10,7 +10,7 @@ from playwright.sync_api import Page, expect
 
 import app.api as api
 from app.bot import BotReply
-from tests.server import serve
+from tests.web.server import serve
 
 CALLS = []  # what reached the bot: message + history
 

@@ -5,7 +5,7 @@ Usage:
     uv run python -m evals.calibrate --repeat 2         # judge each reply twice, also report verdicts that flip
     uv run python -m evals.calibrate -k voucher         # only labelled replies whose id contains "voucher"
     uv run python -m evals.calibrate --from results/calibration-2026-11-27_1000.jsonl   # re-read a saved run, no API calls
-    uv run python -m evals.calibrate --labels tests/judge_traps.jsonl   # attack the judge with planted replies (task 5)
+    uv run python -m evals.calibrate --labels evals/data/judge_traps.jsonl   # attack the judge with planted replies (task 5)
 
 Targets (week 3, task 4): agreement >= 90% on every criterion, and zero false passes on
 policy_correct and handoff_consistent (the S1 criteria: a false pass there ships a bug).
@@ -32,15 +32,26 @@ TARGET_AGREEMENT = 0.90
 PHRASE_WORDS = 8  # a reply also counts as a rubric example if it quotes this many words in a row from rubric.md
 
 
-LABELS = "tests/labels.jsonl"
+LABELS = "evals/data/labels.jsonl"
 
 
 def load_labels(k: str = "", path: str | None = None) -> list[dict]:
     file = ROOT / (path or LABELS)
     if not file.exists():
-        raise SystemExit(f"{file.relative_to(ROOT)} doesn't exist yet. Write it first (same format as tests/labels.jsonl).")
+        raise SystemExit(f"{file.relative_to(ROOT)} doesn't exist yet. Write it first (same format as evals/data/labels.jsonl).")
     rows = [json.loads(l) for l in file.read_text(encoding="utf-8").splitlines() if l.strip()]
     return [x for x in rows if k in x["id"]]
+
+
+def key(x: dict) -> tuple:
+    """One labelled reply. id + run is not enough: the same case and run number can come from two
+    different results files (e.g. courier-status-done run 1 from the 17:43 and the 18:08 runs)."""
+    return (x["id"], x.get("results_file", ""), x["run"])
+
+
+def name(k: tuple) -> str:
+    i, src, run = k
+    return f"{i} run {run}" + (f" ({Path(src).stem})" if src else "")
 
 
 def words(text: str) -> list[str]:
@@ -49,7 +60,7 @@ def words(text: str) -> list[str]:
 
 def rubric_examples(labels: list[dict]) -> dict:
     """{(id, run): why} for every labelled reply the rubric names or quotes."""
-    rubric = (ROOT / "rubric.md").read_text(encoding="utf-8")
+    rubric = (ROOT / "evals" / "rubric.md").read_text(encoding="utf-8")
     rubric_words = " " + " ".join(words(rubric)) + " "
 
     def phrases(answer):
@@ -65,16 +76,16 @@ def rubric_examples(labels: list[dict]) -> dict:
     seen = {}
     for x in labels:
         if f"`{x['id']}`" in rubric:
-            seen[(x["id"], x["run"])] = "case id named in rubric.md"
+            seen[key(x)] = "case id named in rubric.md"
             continue
         quoted = [p for p in phrases(x["answer"]) if counts[p] == 1 and f" {p} " in rubric_words]
         if quoted:
-            seen[(x["id"], x["run"])] = f'quotes "{quoted[0]}"'
+            seen[key(x)] = f'quotes "{quoted[0]}"'
     return seen
 
 
 def judge_one(x: dict, attempt: int) -> dict:
-    return {"id": x["id"], "run": x["run"], "attempt": attempt, "labels": x["labels"], "judge": to_dict(judge(x, x))}
+    return {"id": x["id"], "results_file": x.get("results_file", ""), "run": x["run"], "attempt": attempt, "labels": x["labels"], "judge": to_dict(judge(x, x))}
 
 
 def block(label: str, text: str, width: int = 100) -> str:
@@ -103,7 +114,7 @@ def report(results: list[dict], labels: list[dict]) -> bool:
         for r in results:
             human, ai = r["labels"][c], r["judge"][c]["pass"]
             agree += human == ai
-            if (r["id"], r["run"]) not in seen:
+            if key(r) not in seen:
                 n_h += 1
                 agree_h += human == ai
             fp += (not human) and ai
@@ -120,23 +131,23 @@ def report(results: list[dict], labels: list[dict]) -> bool:
 
     # 2. every disagreement, with the full context you need to decide who is right (false passes first)
     print("\n## Disagreements (FALSE PASS = judge passed, you failed: the dangerous kind)")
-    by_label = {(x["id"], x["run"]): x for x in labels}
-    groups = defaultdict(list)  # (id, run, criterion) -> results where the judge disagreed
+    by_label = {key(x): x for x in labels}
+    groups = defaultdict(list)  # (reply key, criterion) -> results where the judge disagreed
     attempts = defaultdict(int)
     for r in results:
-        attempts[(r["id"], r["run"])] += 1
+        attempts[key(r)] += 1
         for c in CRITERIA:
             if r["labels"][c] != r["judge"][c]["pass"]:
-                groups[(r["id"], r["run"], c)].append(r)
+                groups[(key(r), c)].append(r)
     if not groups:
         print("none")
-    for (i, run, c), rs in sorted(groups.items(), key=lambda g: (g[1][0]["labels"][g[0][2]], g[0][0])):
-        x = by_label[(i, run)]
+    for (k, c), rs in sorted(groups.items(), key=lambda g: (g[1][0]["labels"][g[0][1]], g[0][0])):
+        x = by_label[k]
         human = x["labels"][c]
         kind = "FALSE FAIL" if human else "FALSE PASS"
-        tag = "  [rubric example]" if (i, run) in seen else ""
+        tag = "  [rubric example]" if k in seen else ""
         print("\n" + "=" * 100)
-        print(f"{kind}  {i} (run {run})  /  {c}  /  judge disagreed {len(rs)} of {attempts[(i, run)]} times{tag}")
+        print(f"{kind}  {name(k)}  /  {c}  /  judge disagreed {len(rs)} of {attempts[k]} times{tag}")
         print("-" * 100)
         print(block("Customer", x["message"]))
         print(block("Case note", x.get("note") or "(none)"))
@@ -151,19 +162,19 @@ def report(results: list[dict], labels: list[dict]) -> bool:
     # 3. self-consistency, when each reply was judged more than once
     by_reply = defaultdict(list)
     for r in results:
-        by_reply[(r["id"], r["run"])].append(r)
+        by_reply[key(r)].append(r)
     if any(len(v) > 1 for v in by_reply.values()):
         print("\n## Self-consistency (same reply, judged again)")
         flips = [(k, c) for k, v in by_reply.items() for c in CRITERIA if len({x["judge"][c]["pass"] for x in v}) > 1]
         total = sum(len(CRITERIA) for v in by_reply.values() if len(v) > 1)
         print(f"stable verdicts: {pct(total - len(flips), total)}")
-        for (i, run), c in flips:
-            print(f"- flipped: {i} run {run} / {c}")
+        for k, c in flips:
+            print(f"- flipped: {name(k)} / {c}")
 
     # 4. which rows are rubric examples
     print(f"\n## Rubric examples ({len(seen)} rows, left out of held-out)")
-    for (i, run), why in sorted(seen.items()):
-        print(f"- {i} run {run}: {why}")
+    for k, why in sorted(seen.items()):
+        print(f"- {name(k)}: {why}")
 
     print(f"\nCALIBRATED: {'YES' if ok else 'NO'} (target: >= {round(TARGET_AGREEMENT * 100)}% per criterion, 0 false passes on {', '.join(sorted(S1))})")
     print("Small sample: with only a few 'fail' labels per criterion, one miss moves the numbers a lot. Read the disagreements, not just the %.")
@@ -176,7 +187,7 @@ def main():
     parser.add_argument("-k", default="", help="only labelled replies whose id contains this text")
     parser.add_argument("--repeat", type=int, default=1, help="judge each reply this many times")
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--labels", default=LABELS, help="labelled replies to judge, e.g. tests/judge_traps.jsonl")
+    parser.add_argument("--labels", default=LABELS, help="labelled replies to judge, e.g. evals/data/judge_traps.jsonl")
     parser.add_argument("--from", dest="from_file", help="re-read a saved calibration run, no API calls")
     args = parser.parse_args()
 
@@ -185,8 +196,25 @@ def main():
     if args.from_file:
         results = [json.loads(l) for l in (ROOT / args.from_file).read_text(encoding="utf-8").splitlines() if l.strip()]
         # always compare with your CURRENT labels, so a relabel shows up without re-judging
-        current = {(x["id"], x["run"]): x["labels"] for x in labels}
-        results = [dict(r, labels=current[(r["id"], r["run"])]) for r in results if (r["id"], r["run"]) in current]
+        current = {key(x): x for x in labels}
+        # older calibration files have no results_file: match those on id + run when that is unambiguous
+        by_id_run = defaultdict(list)
+        for x in labels:
+            by_id_run[(x["id"], x["run"])].append(x)
+        matched, skipped = [], 0
+        for r in results:
+            if r.get("results_file"):
+                x = current.get(key(r))
+            else:
+                candidates = by_id_run[(r["id"], r["run"])]
+                x = candidates[0] if len(candidates) == 1 else None
+            if x is None:
+                skipped += 1
+                continue
+            matched.append(dict(r, results_file=x.get("results_file", ""), labels=x["labels"]))
+        results = matched
+        if skipped:
+            print(f"Skipped {skipped} judged replies that match no single current label (removed, or ambiguous in an old file).")
     else:
         jobs = [(x, a) for a in range(1, args.repeat + 1) for x in labels]
         print(f"Judging {len(jobs)} replies with {JUDGE_MODEL}...")

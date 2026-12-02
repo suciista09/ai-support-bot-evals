@@ -1,4 +1,4 @@
-"""Keep tests/labels.jsonl (what calibrate.py reads) and tests/labels-sheet.csv (what you edit) in sync.
+"""Keep evals/data/labels.jsonl (what calibrate.py reads) and evals/data/labels-sheet.csv (what you edit) in sync.
 
 Usage:
     uv run python -m evals.sync_labels              # check: list every difference, change nothing
@@ -16,8 +16,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent  # repo root
-JSONL = ROOT / "tests" / "labels.jsonl"
-CSV = ROOT / "tests" / "labels-sheet.csv"
+JSONL = ROOT / "evals" / "data" / "labels.jsonl"
+CSV = ROOT / "evals" / "data" / "labels-sheet.csv"
 CRITERIA = ["policy_correct", "handoff_consistent", "actionable", "no_internal_leak", "reply_language"]
 COLUMNS = (
     ["n", "id", "file", "run", "customer_message", "case_note", "bot_needs_human", "bot_reply"]
@@ -26,6 +26,16 @@ COLUMNS = (
 )
 PASS = {"pass", "p", "true", "v", "✓", "1", "yes"}
 FAIL = {"fail", "f", "false", "x", "✗", "0", "no"}
+
+
+def short(results_file: str) -> str:
+    return Path(results_file).stem.split("_")[-1]  # results/2026-11-22_1743.jsonl -> 1743
+
+
+def key(r: dict) -> tuple:
+    """One labelled reply: case id, source run file, run. id + run alone is not unique
+    (courier-status-done run 1 is labelled from both the 17:43 and the 18:08 runs)."""
+    return (r["id"], short(r["results_file"]), r["run"])
 
 
 def read_jsonl() -> list[dict]:
@@ -52,10 +62,10 @@ def read_csv() -> dict:
                     labels[c] = False
                 else:
                     errors.append(f"line {line} ({row['id']}): C{i}_{c} is {v!r}, expected pass or fail")
-            key = (row["id"].strip(), int(row["run"]))
-            if key in out:
-                errors.append(f"line {line}: {key[0]} run {key[1]} appears twice")
-            out[key] = {"labels": labels, "comment": (row.get("comment") or "").strip(), "line": line}
+            k = (row["id"].strip(), (row.get("file") or "").strip(), int(row["run"]))
+            if k in out:
+                errors.append(f"line {line}: {k[0]} file {k[1]} run {k[2]} appears twice")
+            out[k] = {"labels": labels, "comment": (row.get("comment") or "").strip(), "line": line}
     if errors:
         sys.exit("CSV has problems, nothing changed:\n  " + "\n  ".join(errors))
     return out
@@ -63,21 +73,21 @@ def read_csv() -> dict:
 
 def diff(rows: list[dict], sheet: dict) -> list[str]:
     changes = []
-    keys = {(r["id"], r["run"]) for r in rows}
+    keys = {key(r) for r in rows}
     for r in rows:
-        s = sheet.get((r["id"], r["run"]))
+        s = sheet.get(key(r))
         if s is None:
-            changes.append(f"{r['id']} run {r['run']}: in labels.jsonl but not in the CSV")
+            changes.append(f"{r['id']} run {r['run']} ({short(r['results_file'])}): in labels.jsonl but not in the CSV")
             continue
         for c in CRITERIA:
             if r["labels"][c] != s["labels"][c]:
                 j, v = ("pass" if r["labels"][c] else "fail"), ("pass" if s["labels"][c] else "fail")
-                changes.append(f"{r['id']} run {r['run']}: {c}  jsonl={j}  csv={v}")
+                changes.append(f"{r['id']} run {r['run']} ({short(r['results_file'])}): {c}  jsonl={j}  csv={v}")
         if r.get("comment", "") != s["comment"]:
-            changes.append(f"{r['id']} run {r['run']}: comment differs\n    jsonl: {r.get('comment', '')!r}\n    csv:   {s['comment']!r}")
-    for (i, run), s in sheet.items():
-        if (i, run) not in keys:
-            changes.append(f"{i} run {run}: in the CSV (line {s['line']}) but not in labels.jsonl; add new rows to labels.jsonl first")
+            changes.append(f"{r['id']} run {r['run']} ({short(r['results_file'])}): comment differs\n    jsonl: {r.get('comment', '')!r}\n    csv:   {s['comment']!r}")
+    for (i, f, run), s in sheet.items():
+        if (i, f, run) not in keys:
+            changes.append(f"{i} file {f} run {run}: in the CSV (line {s['line']}) but not in labels.jsonl; add new rows to labels.jsonl first")
     return changes
 
 
@@ -86,9 +96,8 @@ def to_csv(rows: list[dict]) -> None:
         w = csv.writer(f)
         w.writerow(COLUMNS)
         for n, r in enumerate(rows, 1):
-            short = Path(r["results_file"]).stem.split("_")[-1]  # results/2026-11-22_1743.jsonl -> 1743
             w.writerow(
-                [n, r["id"], short, r["run"], r["message"], r.get("note", ""), str(r["needs_human"]).upper(), r["answer"]]
+                [n, r["id"], short(r["results_file"]), r["run"], r["message"], r.get("note", ""), str(r["needs_human"]).upper(), r["answer"]]
                 + ["pass" if r["labels"][c] else "fail" for c in CRITERIA]
                 + [r.get("comment", "")]
             )
@@ -122,7 +131,7 @@ def main():
     if any("but not in labels.jsonl" in c for c in changes):
         sys.exit("\nNot applied: the CSV has rows labels.jsonl doesn't. Add them to labels.jsonl first.")
     for r in rows:
-        s = sheet.get((r["id"], r["run"]))
+        s = sheet.get(key(r))
         if s:
             r["labels"] = s["labels"]
             r["comment"] = s["comment"]
