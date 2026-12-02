@@ -57,6 +57,7 @@ function add(cls, text) {
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (send.disabled) return;           // still waiting for the last reply: don't send twice
   const message = input.value.trim();
   if (!message) return;
   input.value = "";
