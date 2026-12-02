@@ -17,6 +17,10 @@ jobs:
         run: uvx ruff check --select E9,F63,F7,F82 .
       - name: Unit + API tests (no API calls)
         run: uv run pytest tests/test_checks.py tests/test_api.py -v
+      - name: Browser tests for the chat page (fake bot, no API calls)
+        run: |
+          uv run playwright install --with-deps chromium
+          uv run pytest tests/test_e2e.py -v
 
   # CI step 2: real bot replies (~$0.01, Haiku). Waits for the free checks, and only runs
   # on PRs that change the bot's behaviour.
@@ -46,3 +50,11 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: uv run pytest tests/test_bot.py -v
+      - name: Install browser
+        if: steps.changed.outputs.run == 'true'
+        run: uv run playwright install --with-deps chromium
+      - name: Full-stack E2E (browser + API + real bot)
+        if: steps.changed.outputs.run == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: uv run pytest tests/test_e2e_live.py -v
