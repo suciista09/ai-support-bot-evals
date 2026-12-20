@@ -29,7 +29,8 @@ FAIL = {"fail", "f", "false", "x", "✗", "0", "no"}
 
 
 def short(results_file: str) -> str:
-    return Path(results_file).stem.split("_")[-1]  # results/2026-11-22_1743.jsonl -> 1743
+    # Full date and time, so runs at the same time on different days don't collide (calibrate.py also keys on the full file).
+    return Path(results_file).stem  # results/2026-11-22_1743.jsonl -> 2026-11-22_1743
 
 
 def key(r: dict) -> tuple:
