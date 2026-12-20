@@ -4,6 +4,8 @@
 """
 import logging
 import os
+import random
+import time
 from typing import Literal
 from pathlib import Path
 
@@ -12,6 +14,23 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.bot import MODEL, BotReply, answer
+
+if os.getenv("FAKE_BOT") == "1":
+    # Performance tests only: replaces the real bot, so there is no Claude call and no cost.
+    # Waits like the real bot (0.5-1.5 s) and hands over on a legal threat, so the UI behaves normally.
+    #   FAKE_BOT=1 uv run uvicorn app.api:app --host 0.0.0.0
+    MODEL = "fake-bot"  # /health shows it, so you can check which mode is running
+
+    def answer(message: str, history: list[dict] | None = None, today=None) -> BotReply:
+        time.sleep(random.uniform(0.5, 1.5))
+        lowered = message.lower()
+        return BotReply(
+            language="id",
+            intent="other",
+            needs_human="lawyer" in lowered or "pengacara" in lowered,
+            rules_applied=[],
+            answer=f"(fake reply) {message}",
+        )
 
 log = logging.getLogger("uvicorn.error")  # shows up in the uvicorn console
 app = FastAPI(title="TokoKita support bot")
