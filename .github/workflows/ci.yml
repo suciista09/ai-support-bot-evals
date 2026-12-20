@@ -1,6 +1,9 @@
 # CI on every PR. Branch protection requires the job names `checks` and `smoke`: keep them.
-# Tests marked `paid` call Claude; everything else is free. The full-stack E2E (tests/web/test_e2e_live.py)
-# runs in the deploy pipeline against staging and production, not here.
+# Runs only the tests for what changed:
+#   bot change -> tests/evals (free) + tests/bot (real model, paid)   web change -> tests/web   api change -> tests/api
+# A change to this file, or a push to main, runs everything.
+# TODO (pending): the full-stack E2E (tests/web/test_e2e_live.py) is NOT run here.
+#   Add it to the deployment workflow, against staging after each deploy.
 name: ci
 
 on:
@@ -12,42 +15,63 @@ jobs:
   # Step 1: free checks. No API key, no cost. Bot is faked.
   checks:
     runs-on: ubuntu-latest
+    outputs:
+      bot: ${{ steps.changed.outputs.bot }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: What changed?
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            files=$(git diff --name-only origin/${{ github.base_ref }}...HEAD)
+          else
+            files="ALL"
+          fi
+          echo "$files"
+          all=false
+          if [ "$files" = "ALL" ] || echo "$files" | grep -qE '^(\.github/workflows/ci\.yml|pyproject\.toml|uv\.lock)$'; then
+            all=true
+          fi
+          check() { if [ "$all" = true ] || echo "$files" | grep -qE "$2"; then echo "$1=true" >> "$GITHUB_OUTPUT"; fi; }
+          check bot '^(app/bot\.py|app/policy\.md|evals/|tests/bot/|tests/evals/)'
+          check web '^(app/web/|tests/web/)'
+          check api '^(app/api\.py|tests/api/)'
       - uses: astral-sh/setup-uv@v6
       - run: uv sync
       - name: Lint (syntax errors and undefined names only)
         run: uvx ruff check --select E9,F63,F7,F82 .
+      - name: Eval check tests (free)
+        if: steps.changed.outputs.bot == 'true'
+        run: uv run pytest tests/evals -v
+      - name: API tests (fake bot)
+        if: steps.changed.outputs.api == 'true'
+        run: uv run pytest tests/api -m "not paid" -v
       - name: Install browser for the web tests
+        if: steps.changed.outputs.web == 'true'
         run: uv run playwright install --with-deps chromium
-      - name: Unit, API and web tests (fake bot, no API calls)
-        run: uv run pytest -m "not paid" -v
+      - name: Web tests (fake bot, no live E2E)
+        if: steps.changed.outputs.web == 'true'
+        run: uv run pytest tests/web -m "not paid" -v
 
-  # Step 2: real bot replies (~$0.01, Haiku). Waits for the free checks, and only runs
-  # on PRs that change what the bot says.
+  # Step 2: real bot replies (~$0.01, Haiku). Only on PRs that change the bot.
   smoke:
     needs: checks
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
+      - name: No bot change
+        if: needs.checks.outputs.bot != 'true'
+        run: echo "No bot changes, skipping smoke test."
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - name: Did a bot file change?
-        id: changed
-        run: |
-          if git diff --name-only origin/${{ github.base_ref }}...HEAD \
-             | grep -qE '^(app/bot\.py|app/policy\.md|evals/checks\.py|evals/data/golden\.jsonl|tests/bot/|\.github/workflows/ci\.yml)'; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No bot changes, skipping smoke test."
-          fi
+        if: needs.checks.outputs.bot == 'true'
       - uses: astral-sh/setup-uv@v6
-        if: steps.changed.outputs.run == 'true'
+        if: needs.checks.outputs.bot == 'true'
       - run: uv sync
-        if: steps.changed.outputs.run == 'true'
-      - name: Bot smoke test (calls the API)
-        if: steps.changed.outputs.run == 'true'
+        if: needs.checks.outputs.bot == 'true'
+      - name: Bot tests with the real model (calls the API)
+        if: needs.checks.outputs.bot == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: uv run pytest tests/bot -v
