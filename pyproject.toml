@@ -21,3 +21,4 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+markers = ["paid: calls the real Claude API (costs money); CI runs these only in the smoke job"]

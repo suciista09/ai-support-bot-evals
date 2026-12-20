@@ -33,6 +33,7 @@ def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
+    assert r.json()["version"] == "dev"  # APP_VERSION is unset locally; the deploy sets it to the git sha
 
 
 def test_chat_returns_bot_reply(client):
